@@ -1,0 +1,42 @@
+# Virtual environment
+.venv/
+venv/
+ENV/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables
+.env
+.flaskenv
+
+# Local databases
+*.db
+*.sqlite
+
+# User uploads
+uploads/
+
+# IDE files
+.vscode/
+.idea/
+.project
+.pydevproject
+
+# Git
+.git/
+.gitignore
+
+# Docker
+Dockerfile
+docker-compose.yml
+
+# Testing/Logs
+.pytest_cache/
+*.log
+
+# OS files
+Thumbs.db
+.DS_Store
