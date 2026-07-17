@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Interview Arena - Master Coach{% endblock %}
+
+{% block head %}
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+    /* Styling constraints matching specifications */
+    .arena-title {
+        font-size: 22px !important;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+    .arena-body {
+        font-size: 14px !important;
+    }
+    
+    /* Premium white SaaS card templates overrides */
+    body.light-theme .premium-card {
+        background: #ffffff !important;
+        border: 1px solid #E5E7EB !important;
+        border-radius: 16px !important;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06) !important;
+        padding: 24px !important;
+        transition: transform 250ms ease, box-shadow 250ms ease;
+    }
+    body.dark-theme .premium-card {
+        background: var(--bg-glass) !important;
+        border: 1px solid var(--border-glass) !important;
+        border-radius: 16px !important;
+        box-shadow: var(--card-shadow);
+        padding: 24px !important;
+        backdrop-filter: blur(14px);
+        transition: transform 250ms ease, box-shadow 250ms ease;
+    }
+
+    .rating-progress-bar {
+        height: 6px;
+        border-radius: 20px;
+        background: rgba(0, 0, 0, 0.1);
+    }
+    body.dark-theme .rating-progress-bar {
+        background: rgba(255, 255, 255, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-md-9 col-lg-8">
+        
+        <!-- HEADER STATS -->
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+                <span class="badge bg-primary-subtle text-primary mb-1">{{ session.category }}</span>
+                <span class="badge bg-secondary-subtle text-secondary mb-1">{{ session.difficulty }}</span>
+            </div>
+            <div class="text-end text-muted fs-7">
+                <i data-lucide="clock" class="d-inline me-1 text-primary" style="width:14px; height:14px;"></i> Time spent: <span id="timerText" class="font-monospace fw-bold text-primary">00:00</span>
+            </div>
+        </div>
+
+        <div class="progress rounded-pill bg-dark-subtle mb-4" style="height: 6px;">
+            {% set progress = ((current_num - 1) / total_num * 100) | int %}
+            <div class="progress-bar bg-gradient rounded-pill" role="progressbar" style="width: {{ progress }}%;"></div>
+        </div>
+
+        <!-- MAIN QUESTION CARD -->
+        <div class="premium-card mb-4 position-relative overflow-hidden animate-fade-in">
+            <div class="d-flex align-items-center mb-3">
+                <span class="fs-8 text-primary fw-bold text-uppercase tracking-wider">Question {{ current_num }} of {{ total_num }}</span>
+            </div>
+            <h3 class="fw-bold mb-4" id="questionText">{{ question.text }}</h3>
+
+            <!-- HINT COLLAPSE -->
+            <div class="collapse mb-4" id="hintCollapse">
+                <div class="p-3 bg-warning bg-opacity-5 border border-warning border-opacity-15 rounded-4 text-warning profile-small-text">
+                    <i data-lucide="sparkles" class="d-inline me-1" style="width:14px; height:14px;"></i>
+                    <strong>Coach Hint:</strong> Try incorporating key terms like: <em>{{ question.keywords }}</em>. Focus on giving real-world examples.
+                </div>
+            </div>
+
+            <!-- RESPONSE AREA -->
+            <div class="mb-4">
+                <label for="answerInput" class="form-label fw-semibold fs-7 text-muted">Your Response</label>
+                <textarea class="form-control glass-input font-normal w-100" id="answerInput" rows="6" placeholder="Type your answer here in detail, or click the mic button to dictate..." required></textarea>
+                
+                <!-- Dictation controls -->
+                <div class="voice-controls mt-3 d-flex flex-wrap align-items-center gap-2">
+                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3" id="startDictationBtn">
+                        <i data-lucide="mic" class="d-inline me-1" style="width:14px; height:14px;"></i> Dictate Response
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger rounded-pill px-3 d-none" id="stopDictationBtn">
+                        <i data-lucide="mic-off" class="d-inline me-1" style="width:14px; height:14px;"></i> Stop Dictation
+                    </button>
+                    <span id="dictationStatus" class="fs-8 text-muted italic"></span>
+                </div>
+            </div>
+
+            <!-- ACTION BUTTONS -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-3 border-top border-light-subtle">
+                <span class="fs-8 text-muted" id="charCountText">0 characters</span>
+                <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-sm btn-outline-warning rounded-pill px-3" type="button" data-bs-toggle="collapse" data-bs-target="#hintCollapse" aria-expanded="false" aria-controls="hintCollapse">
+                        <i data-lucide="help-circle" class="d-inline me-1" style="width:14px; height:14px;"></i> Hint
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" type="button" onclick="skipQuestion()">
+                        <i data-lucide="skip-forward" class="d-inline me-1" style="width:14px; height:14px;"></i> Skip
+                    </button>
+                    <button class="btn btn-profile-primary rounded-pill px-4" id="submitAnswerBtn">
+                        Submit & Next <i data-lucide="arrow-right" class="d-inline ms-1" style="width:14px; height:14px;"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- DETAILED AI EVALUATION MODAL -->
+<div class="modal fade" id="evaluationModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content glass-card border border-2 p-4">
+            <div class="modal-body text-center" id="evaluationModalBody">
+                <!-- Initial loader -->
+                <div id="evaluationLoadingView">
+                    <div class="spinner-border text-primary fs-3 mb-4" style="width: 3rem; height: 3rem;" role="status"></div>
+                    <h4 class="fw-bold mb-2 heading-font">Analyzing Answer...</h4>
+                    <p class="text-muted fs-7 mb-0">Our AI Coach model is checking syntax compliance and vocabulary density...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const SESSION_ID = {{ session.id }};
+    const QUESTION_ID = {{ question.id }};
+    
+    document.addEventListener("DOMContentLoaded", () => {
+        lucide.createIcons();
+    });
+
+    function skipQuestion() {
+        if (confirm("Are you sure you want to skip this question? It will be logged with zero score.")) {
+            // Dictate empty response programmatically
+            document.getElementById('answerInput').value = "No response recorded.";
+            document.getElementById('submitAnswerBtn').click();
+        }
+    }
+</script>
+<script src="{{ url_for('static', filename='js/interview.js') }}"></script>
+{% endblock %}

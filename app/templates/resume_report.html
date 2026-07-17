@@ -1,0 +1,643 @@
+{% extends "base.html" %}
+
+{% block title %}Resume Audit Details{% endblock %}
+
+{% block content %}
+<div class="container animate-fade-in">
+    <!-- Header Summary Card -->
+    <div class="glass-card p-4 mb-4 border-primary">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <span class="badge bg-primary-subtle text-primary mb-2">Resume Audit Report</span>
+                <h2 class="fw-bold heading-font mb-1">{{ analysis.name or "Candidate Profile" }}</h2>
+                <p class="text-muted mb-0">
+                    <i class="fa-solid fa-file-invoice me-1"></i> {{ resume.label }} &bull; 
+                    <i class="fa-solid fa-calendar-days me-1"></i> Analyzed on {{ resume.uploaded_at.strftime('%Y-%m-%d') }}
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="{{ url_for('candidate.download_resume_report_multi', resume_id=resume.id, file_format='pdf') }}" class="btn btn-outline-primary rounded-pill me-2">
+                    <i class="fa-solid fa-file-pdf me-1"></i> PDF
+                </a>
+                <a href="{{ url_for('candidate.download_resume_report_multi', resume_id=resume.id, file_format='docx') }}" class="btn btn-outline-success rounded-pill">
+                    <i class="fa-solid fa-file-word me-1"></i> Word
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="row g-4 mb-4">
+        <!-- ATS Score Card -->
+        <div class="col-lg-3 col-md-6">
+            <div class="glass-card p-4 h-100 d-flex flex-column align-items-center justify-content-center text-center">
+                <span class="text-muted fs-7 mb-2">Overall ATS Score</span>
+                <div class="position-relative d-flex align-items-center justify-content-center mb-2" style="width: 100px; height: 100px;">
+                    <svg class="position-absolute" width="90" height="90">
+                        <circle cx="45" cy="45" r="40" stroke="var(--border-glass)" stroke-width="6" fill="transparent" />
+                        <circle cx="45" cy="45" r="40" stroke="var(--primary-color)" stroke-width="6" fill="transparent" 
+                                stroke-dasharray="251.2" stroke-dashoffset="{{ 251.2 - (251.2 * (analysis.ats_score or 60) / 100) }}" 
+                                stroke-linecap="round" transform="rotate(-90 45 45)" />
+                    </svg>
+                    <span class="fw-bold fs-4">{{ analysis.ats_score or 60 }}%</span>
+                </div>
+                <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill mt-1">Grade {{ analysis.resume_ranking or "B" }}</span>
+            </div>
+        </div>
+
+        <!-- Experience Card -->
+        <div class="col-lg-3 col-md-6">
+            <div class="glass-card p-4 h-100 d-flex flex-column align-items-center justify-content-center text-center">
+                <span class="text-muted fs-7 mb-2">Estimated Experience</span>
+                <div class="stat-icon bg-info-subtle text-info rounded-circle p-3 mb-2">
+                    <i class="fa-solid fa-briefcase fs-3"></i>
+                </div>
+                <h4 class="fw-bold mb-0 mt-1">{{ analysis.experience_years or 0.0 }} Years</h4>
+                <span class="fs-8 text-muted mt-1">{{ analysis.predicted_job_role or "General Specialist" }}</span>
+            </div>
+        </div>
+
+        <!-- Industry Readiness Card -->
+        <div class="col-lg-3 col-md-6">
+            <div class="glass-card p-4 h-100 d-flex flex-column align-items-center justify-content-center text-center">
+                <span class="text-muted fs-7 mb-2">Software Dev Fit</span>
+                <div class="position-relative d-flex align-items-center justify-content-center mb-2" style="width: 100px; height: 100px;">
+                    <svg class="position-absolute" width="90" height="90">
+                        <circle cx="45" cy="45" r="40" stroke="var(--border-glass)" stroke-width="6" fill="transparent" />
+                        <circle cx="45" cy="45" r="40" stroke="var(--accent-color)" stroke-width="6" fill="transparent" 
+                                stroke-dasharray="251.2" stroke-dashoffset="{{ 251.2 - (251.2 * (analysis.industry_readiness.software_dev or 50) / 100) }}" 
+                                stroke-linecap="round" transform="rotate(-90 45 45)" />
+                    </svg>
+                    <span class="fw-bold fs-4">{{ analysis.industry_readiness.software_dev or 50 }}%</span>
+                </div>
+                <span class="fs-8 text-muted">Dev Readiness Rating</span>
+            </div>
+        </div>
+
+        <!-- Predicted Salary Card -->
+        <div class="col-lg-3 col-md-6">
+            <div class="glass-card p-4 h-100 d-flex flex-column align-items-center justify-content-center text-center">
+                <span class="text-muted fs-7 mb-2">AI Salary Prediction</span>
+                <div class="stat-icon bg-success-subtle text-success rounded-circle p-3 mb-2">
+                    <i class="fa-solid fa-coins fs-3"></i>
+                </div>
+                <h5 class="fw-bold mb-0 mt-1">{{ analysis.salary_prediction or "$60,000 - $75,000" }}</h5>
+                <span class="fs-8 text-muted mt-1">Based on skills & role</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="glass-card p-2 border border-1">
+                <ul class="nav nav-pills nav-fill" id="reportTabs" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active rounded-pill py-2" id="ats-tab" data-bs-toggle="tab" data-bs-target="#ats-content" type="button" role="tab">
+                            <i class="fa-solid fa-magnifying-glass-chart me-1"></i> ATS & Format Audit
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link rounded-pill py-2" id="skills-tab" data-bs-toggle="tab" data-bs-target="#skills-content" type="button" role="tab">
+                            <i class="fa-solid fa-id-card me-1"></i> Extracted Profile & Skills
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link rounded-pill py-2" id="suggestions-tab" data-bs-toggle="tab" data-bs-target="#suggestions-content" type="button" role="tab">
+                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i> AI suggestions & Rewrite
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link rounded-pill py-2" id="coverletter-tab" data-bs-toggle="tab" data-bs-target="#coverletter-content" type="button" role="tab">
+                            <i class="fa-solid fa-envelope-open-text me-1"></i> Cover Letter & Roadmap
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link rounded-pill py-2" id="linkedin-tab" data-bs-toggle="tab" data-bs-target="#linkedin-content" type="button" role="tab">
+                            <i class="fa-solid fa-brain me-1"></i> AI Career & LinkedIn Mentor
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link rounded-pill py-2" id="chatbot-tab" data-bs-toggle="tab" data-bs-target="#chatbot-content" type="button" role="tab">
+                            <i class="fa-solid fa-comments me-1"></i> Resume Chatbot
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="reportTabContent">
+        <!-- ATS & Format Audit -->
+        <div class="tab-pane fade show active" id="ats-content" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="glass-card p-4 border border-1 h-100">
+                        <h4 class="fw-bold heading-font mb-4"><i class="fa-solid fa-shield-halved text-primary me-2"></i> ATS Score Breakdown</h4>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1 fs-7">
+                                <span>Resume Formatting & Layout</span>
+                                <span class="fw-bold">{{ analysis.resume_score_breakdown.formatting or 75 }}%</span>
+                            </div>
+                            <div class="progress bg-dark-subtle" style="height: 8px;">
+                                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ analysis.resume_score_breakdown.formatting or 75 }}%;"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1 fs-7">
+                                <span>Experience Relevance</span>
+                                <span class="fw-bold">{{ analysis.resume_score_breakdown.experience or 60 }}%</span>
+                            </div>
+                            <div class="progress bg-dark-subtle" style="height: 8px;">
+                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ analysis.resume_score_breakdown.experience or 60 }}%;"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1 fs-7">
+                                <span>Skills Matrix Coverage</span>
+                                <span class="fw-bold">{{ analysis.resume_score_breakdown.skills or 65 }}%</span>
+                            </div>
+                            <div class="progress bg-dark-subtle" style="height: 8px;">
+                                <div class="progress-bar bg-info" role="progressbar" style="width: {{ analysis.resume_score_breakdown.skills or 65 }}%;"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1 fs-7">
+                                <span>Academic & Education Quality</span>
+                                <span class="fw-bold">{{ analysis.resume_score_breakdown.education or 80 }}%</span>
+                            </div>
+                            <div class="progress bg-dark-subtle" style="height: 8px;">
+                                <div class="progress-bar bg-warning" role="progressbar" style="width: {{ analysis.resume_score_breakdown.education or 80 }}%;"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1 fs-7">
+                                <span>Industry Keyword Densities</span>
+                                <span class="fw-bold">{{ analysis.resume_score_breakdown.keywords or 55 }}%</span>
+                            </div>
+                            <div class="progress bg-dark-subtle" style="height: 8px;">
+                                <div class="progress-bar bg-danger" role="progressbar" style="width: {{ analysis.resume_score_breakdown.keywords or 55 }}%;"></div>
+                            </div>
+                        </div>
+                        <div class="mb-0">
+                            <div class="d-flex justify-content-between mb-1 fs-7">
+                                <span>Academic & Work Projects</span>
+                                <span class="fw-bold">{{ analysis.resume_score_breakdown.projects or 70 }}%</span>
+                            </div>
+                            <div class="progress bg-dark-subtle" style="height: 8px;">
+                                <div class="progress-bar bg-secondary" role="progressbar" style="width: {{ analysis.resume_score_breakdown.projects or 70 }}%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="glass-card p-4 border border-1 h-100">
+                        <h4 class="fw-bold heading-font mb-4"><i class="fa-solid fa-list-check text-success me-2"></i> Section Recognition & Layout</h4>
+                        
+                        <h6 class="fw-bold text-muted mb-2">Formatting Issues Detected</h6>
+                        <ul class="list-unstyled mb-4 fs-7">
+                            {% for issue in analysis.formatting_issues %}
+                                <li class="mb-2 text-warning"><i class="fa-solid fa-circle-exclamation me-2"></i> {{ issue }}</li>
+                            {% endfor %}
+                        </ul>
+
+                        <h6 class="fw-bold text-muted mb-2">Sections Checklist</h6>
+                        <div class="row g-2 fs-7">
+                            {% for section in ["Professional Summary", "Objective", "Skills", "Experience", "Projects", "Education", "Certifications", "Achievements", "Languages", "Interests"] %}
+                                <div class="col-6">
+                                    <div class="p-2 rounded {% if section in analysis.sections_detected %}bg-success-subtle border border-success-subtle text-success{% else %}bg-danger-subtle border border-danger-subtle text-danger{% endif %} d-flex align-items-center">
+                                        <i class="fa-solid {% if section in analysis.sections_detected %}fa-check-circle{% else %}fa-times-circle{% endif %} me-2"></i>
+                                        {{ section }}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Extracted Profile & Skills -->
+        <div class="tab-pane fade" id="skills-content" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="glass-card p-4 border border-1 h-100">
+                        <h4 class="fw-bold heading-font mb-4"><i class="fa-solid fa-user-gear text-primary me-2"></i> Extracted Contact Metadata</h4>
+                        <table class="table table-borderless fs-7 text-main">
+                            <tbody>
+                                <tr>
+                                    <td class="text-muted fw-semibold" style="width: 120px;">Email</td>
+                                    <td>{{ analysis.email or "Not found" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted fw-semibold">Phone</td>
+                                    <td>{{ analysis.phone or "Not found" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted fw-semibold">LinkedIn</td>
+                                    <td>{{ analysis.linkedin or "Not found" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted fw-semibold">GitHub</td>
+                                    <td>{{ analysis.github or "Not found" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted fw-semibold">Portfolio</td>
+                                    <td>{{ analysis.portfolio or "Not found" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted fw-semibold">Address</td>
+                                    <td>{{ analysis.address or "Not found" }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="glass-card p-4 border border-1 h-100">
+                        <h4 class="fw-bold heading-font mb-4"><i class="fa-solid fa-microchip text-success me-2"></i> Skills Categorization</h4>
+                        
+                        <h6 class="fw-bold text-primary mb-2"><i class="fa-solid fa-laptop-code me-2"></i> Technical & Domain Skills</h6>
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            {% for skill in analysis.technical_skills %}
+                                <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-2 rounded-pill fs-7">{{ skill }}</span>
+                            {% else %}
+                                <span class="text-muted fs-7">No technical skills parsed.</span>
+                            {% endfor %}
+                        </div>
+
+                        <h6 class="fw-bold text-accent mb-2"><i class="fa-solid fa-users-gear me-2"></i> Interpersonal & Soft Skills</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for skill in analysis.soft_skills %}
+                                <span class="badge bg-purple-subtle text-purple border border-purple px-3 py-2 rounded-pill fs-7" style="color: var(--accent-color); border-color: var(--accent-color); background: rgba(139, 92, 246, 0.15);">{{ skill }}</span>
+                            {% else %}
+                                <span class="text-muted fs-7">No soft skills parsed.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI suggestions & Rewrite -->
+        <div class="tab-pane fade" id="suggestions-content" role="tabpanel">
+            <div class="row g-4">
+                <!-- Suggestions -->
+                <div class="col-lg-6">
+                    <div class="glass-card p-4 border border-1 h-100">
+                        <h4 class="fw-bold heading-font mb-4"><i class="fa-solid fa-circle-question text-warning me-2"></i> Writing & Language Improvement</h4>
+                        
+                        <h6 class="fw-bold text-muted mb-2">Action Verbs Audit</h6>
+                        <p class="fs-7 text-main mb-3">{{ analysis.action_verb_analysis or "Consider using stronger action verbs." }}</p>
+
+                        <h6 class="fw-bold text-muted mb-2">Achievement Precision</h6>
+                        <p class="fs-7 text-main mb-3">{{ analysis.achievement_detection or "No quantified achievements found." }}</p>
+
+                        <h6 class="fw-bold text-muted mb-2">Spelling & Grammar Checks</h6>
+                        <ul class="list-unstyled mb-0 fs-7">
+                            {% for err in analysis.grammar_spell_checking %}
+                                <li class="mb-2 text-danger"><i class="fa-solid fa-circle-xmark me-2"></i> {{ err }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Rewrite Tool -->
+                <div class="col-lg-6">
+                    <div class="glass-card p-4 border border-1 h-100">
+                        <h4 class="fw-bold heading-font mb-4"><i class="fa-solid fa-pen-nib text-primary me-2"></i> AI Resume Editor & Rewriter</h4>
+                        <p class="text-muted fs-7 mb-3">Select a section and input focus guidelines to instantly generate highly optimized copy tailored to resume standards.</p>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fs-7 fw-semibold">Target Resume Section</label>
+                            <select class="form-select glass-input w-100" id="rewriteSection">
+                                <option value="summary">Professional Summary</option>
+                                <option value="experience">Experience Bullets</option>
+                                <option value="projects">Project Descriptions</option>
+                                <option value="skills">Skills & Expertise</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fs-7 fw-semibold">Custom Focus Instructions (Optional)</label>
+                            <textarea class="form-control glass-input w-100" id="rewriteInstructions" rows="3" placeholder="E.g. Focus on cloud technologies, highlight leadership..."></textarea>
+                        </div>
+                        <button class="btn btn-gradient w-100 rounded-pill py-2" id="rewriteBtn">
+                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Rewrite with AI
+                        </button>
+
+                        <div class="mt-4 d-none" id="rewriteResultContainer">
+                            <h6 class="fw-bold text-success mb-2"><i class="fa-solid fa-sparkles"></i> Rewritten Text Suggestion:</h6>
+                            <div class="p-3 bg-dark-subtle rounded border text-main fs-7 whitespace-pre-wrap" id="rewriteOutput"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cover Letter & Roadmap -->
+        <div class="tab-pane fade" id="coverletter-content" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="glass-card p-4 border border-1 h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h4 class="fw-bold heading-font mb-0"><i class="fa-solid fa-file-signature text-primary me-2"></i> AI Cover Letter Generator</h4>
+                            <button class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="copyToClipboard('coverLetterText')">
+                                <i class="fa-solid fa-copy me-1"></i> Copy
+                            </button>
+                        </div>
+                        <textarea class="form-control glass-input w-100 text-main fs-7 border-0 bg-transparent" id="coverLetterText" rows="18" readonly>{{ analysis.cover_letter }}</textarea>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="glass-card p-4 border border-1 h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h4 class="fw-bold heading-font mb-0"><i class="fa-solid fa-route text-success me-2"></i> Career & Learning Roadmap</h4>
+                            <button class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="copyToClipboard('roadmapText')">
+                                <i class="fa-solid fa-copy me-1"></i> Copy
+                            </button>
+                        </div>
+                        <textarea class="form-control glass-input w-100 text-main fs-7 border-0 bg-transparent" id="roadmapText" rows="18" readonly>{{ analysis.roadmap }}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LinkedIn & Career Mentor Tab -->
+        <div class="tab-pane fade" id="linkedin-content" role="tabpanel">
+            <div class="row g-4">
+                
+                <!-- LinkedIn Optimizer Card -->
+                <div class="col-lg-6">
+                    <div class="glass-card p-4 border border-1 h-100">
+                        <h4 class="fw-bold heading-font mb-4"><i class="fa-brands fa-linkedin text-info me-2"></i> LinkedIn Profile Optimizer</h4>
+                        
+                        <!-- Trending Keywords -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold text-main mb-2"><i class="fa-solid fa-hashtag text-info me-1"></i> Recommended Keywords & Hashtags</h6>
+                            <p class="fs-8 text-muted mb-2.5">Integrate these key terms in your profile headline and summary to boost recruiter search rankings.</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for kw in analysis.linkedin_recommendations.trending_keywords %}
+                                    <span class="badge bg-info-subtle text-info border border-info border-opacity-25 px-3 py-2 rounded-pill fs-8">#{{ kw }}</span>
+                                {% else %}
+                                    <span class="badge bg-info-subtle text-info border border-info border-opacity-25 px-3 py-2 rounded-pill fs-8">#Python</span>
+                                    <span class="badge bg-info-subtle text-info border border-info border-opacity-25 px-3 py-2 rounded-pill fs-8">#CloudComputing</span>
+                                    <span class="badge bg-info-subtle text-info border border-info border-opacity-25 px-3 py-2 rounded-pill fs-8">#Agile</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Missing LinkedIn Skills -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold text-main mb-2"><i class="fa-solid fa-circle-exclamation text-warning me-1"></i> Industry Skill Gaps</h6>
+                            <p class="fs-8 text-muted mb-2.5">Recruiters search for these technical skills. Add them to your LinkedIn Skills section.</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for skill in analysis.linkedin_recommendations.missing_technical_skills %}
+                                    <span class="badge bg-warning-subtle text-warning border border-warning border-opacity-25 px-3 py-2 rounded-pill fs-8">{{ skill }}</span>
+                                {% else %}
+                                    <span class="badge bg-warning-subtle text-warning border border-warning border-opacity-25 px-3 py-2 rounded-pill fs-8">Docker</span>
+                                    <span class="badge bg-warning-subtle text-warning border border-warning border-opacity-25 px-3 py-2 rounded-pill fs-8">Kubernetes</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Optimization Checklists -->
+                        <div>
+                            <h6 class="fw-bold text-main mb-2"><i class="fa-solid fa-list-check text-success me-1"></i> Headline & Profile Improvement Audit</h6>
+                            <ul class="list-unstyled mb-0 fs-7 text-main">
+                                {% for imp in analysis.linkedin_recommendations.profile_improvements %}
+                                    <li class="mb-3 d-flex align-items-start">
+                                        <i class="fa-solid fa-circle-check text-success me-2 mt-1"></i>
+                                        <div>{{ imp }}</div>
+                                    </li>
+                                {% else %}
+                                    <li class="mb-3 d-flex align-items-start">
+                                        <i class="fa-solid fa-circle-check text-success me-2 mt-1"></i>
+                                        <div>Add a professional, metrics-driven summary to your headline.</div>
+                                    </li>
+                                    <li class="mb-3 d-flex align-items-start">
+                                        <i class="fa-solid fa-circle-check text-success me-2 mt-1"></i>
+                                        <div>Include relevant keywords in your About section to boost search visibility.</div>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Career Mentor Card -->
+                <div class="col-lg-6">
+                    <div class="glass-card p-4 border border-1 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <h4 class="fw-bold heading-font mb-4"><i class="fa-solid fa-user-tie text-success me-2"></i> AI Career Mentor Guidance</h4>
+                            
+                            <!-- Career Paths -->
+                            <div class="mb-4">
+                                <h6 class="fw-bold text-main mb-2"><i class="fa-solid fa-compass text-primary me-1"></i> Target Career Paths</h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for cp in analysis.career_mentor_recommendations.career_paths %}
+                                        <span class="badge bg-primary-subtle text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill fs-8">{{ cp }}</span>
+                                    {% else %}
+                                        <span class="badge bg-primary-subtle text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill fs-8">Software Developer</span>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill fs-8">Cloud Engineer</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Certifications -->
+                            <div class="mb-4">
+                                <h6 class="fw-bold text-main mb-2"><i class="fa-solid fa-award text-purple me-1"></i> High-Value Certifications</h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for cert in analysis.career_mentor_recommendations.recommended_certifications %}
+                                        <span class="badge bg-purple-subtle text-purple border border-purple border-opacity-25 px-3 py-2 rounded-pill fs-8">{{ cert }}</span>
+                                    {% else %}
+                                        <span class="badge bg-purple-subtle text-purple border border-purple border-opacity-25 px-3 py-2 rounded-pill fs-8">AWS Cloud Practitioner</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Recommended Online Courses -->
+                            <div class="mb-4">
+                                <h6 class="fw-bold text-main mb-2.5"><i class="fa-solid fa-graduation-cap text-danger me-1"></i> Recommended Skill Upgrading Courses</h6>
+                                <div class="row g-2">
+                                    {% for course in analysis.career_mentor_recommendations.recommended_courses %}
+                                        <div class="col-12">
+                                            <div class="p-2 rounded bg-dark-subtle border d-flex align-items-center justify-content-between">
+                                                <div>
+                                                    <div class="fw-bold fs-8 text-main">{{ course.name }}</div>
+                                                    <div class="fs-9 text-muted">{{ course.provider }}</div>
+                                                </div>
+                                                <span class="badge bg-secondary-subtle text-secondary fs-9 rounded-pill px-2.5 py-1">{{ course.duration }}</span>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <div class="col-12">
+                                            <div class="p-2 rounded bg-dark-subtle border d-flex align-items-center justify-content-between">
+                                                <div>
+                                                    <div class="fw-bold fs-8 text-main">Full Stack Developer Bootcamp</div>
+                                                    <div class="fs-9 text-muted">freeCodeCamp</div>
+                                                </div>
+                                                <span class="badge bg-secondary-subtle text-secondary fs-9 rounded-pill px-2.5 py-1">6 Weeks</span>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Salary Insights & Market Trends -->
+                        <div class="p-3 bg-success-subtle border border-success border-opacity-25 rounded-3 mt-2">
+                            <h6 class="fw-bold text-success mb-1.5"><i class="fa-solid fa-coins me-1.5"></i> Salary & Market Growth Insights</h6>
+                            <p class="fs-8 text-main mb-0 leading-relaxed">{{ analysis.career_mentor_recommendations.salary_insights }}</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Resume Chatbot -->
+        <div class="tab-pane fade" id="chatbot-content" role="tabpanel">
+            <div class="row justify-content-center">
+                <div class="col-lg-10">
+                    <div class="glass-card border border-1 p-4 d-flex flex-column" style="height: 500px;">
+                        <h4 class="fw-bold heading-font mb-3"><i class="fa-solid fa-robot text-primary me-2"></i> AI Resume Assistant</h4>
+                        <p class="text-muted fs-7 mb-4">Ask direct questions about how to frame qualifications, tailor bullet points, or query gaps matching specific roles.</p>
+                        
+                        <!-- Chat Box -->
+                        <div class="flex-grow-1 overflow-y-auto mb-3 p-3 rounded bg-dark-subtle border" id="chatBoxContainer">
+                            <div class="mb-3 d-flex align-items-start">
+                                <div class="bg-primary text-white p-2 rounded-3 fs-7" style="max-width: 80%;">
+                                    Hi there! I am your AI Career Coach. Ask me any question about your resume!
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chat Inputs -->
+                        <div class="d-flex gap-2">
+                            <input type="text" class="form-control glass-input flex-grow-1" id="chatInput" placeholder="E.g. How can I highlight Python more effectively?">
+                            <button class="btn btn-gradient px-4 rounded-pill" id="sendChatBtn">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function copyToClipboard(elemId) {
+        const copyText = document.getElementById(elemId);
+        copyText.select();
+        copyText.setSelectionRange(0, 99999);
+        navigator.clipboard.writeText(copyText.value);
+        alert("Copied to clipboard!");
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        // --- Section Rewrite Logic ---
+        const rewriteBtn = document.getElementById('rewriteBtn');
+        const rewriteSection = document.getElementById('rewriteSection');
+        const rewriteInstructions = document.getElementById('rewriteInstructions');
+        const rewriteResultContainer = document.getElementById('rewriteResultContainer');
+        const rewriteOutput = document.getElementById('rewriteOutput');
+
+        if(rewriteBtn) {
+            rewriteBtn.addEventListener('click', function() {
+                rewriteBtn.disabled = true;
+                rewriteBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Writing...';
+                
+                fetch('{{ url_for("candidate.resume_rewrite", resume_id=resume.id) }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        section: rewriteSection.value,
+                        instructions: rewriteInstructions.value
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    rewriteBtn.disabled = false;
+                    rewriteBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles me-1"></i> Rewrite with AI';
+                    
+                    if(data.rewritten_text) {
+                        rewriteOutput.textContent = data.rewritten_text;
+                        rewriteResultContainer.classList.remove('d-none');
+                    } else {
+                        alert(data.error || "An error occurred");
+                    }
+                })
+                .catch(err => {
+                    rewriteBtn.disabled = false;
+                    rewriteBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles me-1"></i> Rewrite with AI';
+                    alert("Failed to contact rewriter: " + err);
+                });
+            });
+        }
+
+        // --- Chatbot Logic ---
+        const chatInput = document.getElementById('chatInput');
+        const sendChatBtn = document.getElementById('sendChatBtn');
+        const chatBoxContainer = document.getElementById('chatBoxContainer');
+
+        function appendMessage(sender, text) {
+            const wrapper = document.createElement('div');
+            wrapper.className = sender === 'user' ? 'mb-3 d-flex align-items-start justify-content-end' : 'mb-3 d-flex align-items-start';
+            
+            const bubble = document.createElement('div');
+            bubble.className = sender === 'user' ? 'bg-primary text-white p-2 rounded-3 fs-7' : 'bg-secondary text-white p-2 rounded-3 fs-7';
+            bubble.style.maxWidth = '80%';
+            bubble.textContent = text;
+            
+            wrapper.appendChild(bubble);
+            chatBoxContainer.appendChild(wrapper);
+            chatBoxContainer.scrollTop = chatBoxContainer.scrollHeight;
+        }
+
+        function triggerSendMessage() {
+            const message = chatInput.value.strip ? chatInput.value.strip() : chatInput.value.trim();
+            if(!message) return;
+            
+            appendMessage('user', message);
+            chatInput.value = '';
+            
+            sendChatBtn.disabled = true;
+            
+            fetch('{{ url_for("candidate.resume_chat", resume_id=resume.id) }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message })
+            })
+            .then(res => res.json())
+            .then(data => {
+                sendChatBtn.disabled = false;
+                if(data.response) {
+                    appendMessage('ai', data.response);
+                } else {
+                    appendMessage('ai', "Error: " + (data.error || "failed to evaluate."));
+                }
+            })
+            .catch(err => {
+                sendChatBtn.disabled = false;
+                appendMessage('ai', "Error connecting to AI assistant: " + err);
+            });
+        }
+
+        if(sendChatBtn) {
+            sendChatBtn.addEventListener('click', triggerSendMessage);
+        }
+        if(chatInput) {
+            chatInput.addEventListener('keypress', function(e) {
+                if(e.key === 'Enter') triggerSendMessage();
+            });
+        }
+    });
+</script>
+{% endblock %}

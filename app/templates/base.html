@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Interview Coach{% endblock %} - Next-Gen Prep Platform</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- FontAwesome Icons (Fallback/Compatibility) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="dark-theme">
+    <!-- Premium Minimal Navbar -->
+    <nav class="premium-nav sticky-nav" id="mainNavbar" aria-label="Main Navigation">
+        <div class="nav-container">
+            <!-- Left Section: Logo -->
+            <a class="nav-logo" href="{% if current_user.is_authenticated and current_user.role != 'admin' %}{{ url_for('candidate.dashboard') }}{% elif current_user.is_authenticated and current_user.role == 'admin' %}{{ url_for('admin.admin_dashboard') }}{% else %}{{ url_for('candidate.index') }}{% endif %}" aria-label="Mr.Coach Home">
+                Mr.<span class="logo-highlight">Coach</span>
+            </a>
+
+            <!-- Center Navigation (Desktop Only) -->
+            {% if current_user.is_authenticated %}
+                <div class="nav-center" id="navCenterMenu">
+                    {% if current_user.role == 'admin' %}
+                        <a class="nav-link-custom {% if request.endpoint == 'admin.admin_dashboard' %}active{% endif %}" href="{{ url_for('admin.admin_dashboard') }}">
+                            <i data-lucide="layout-dashboard" class="nav-icon"></i>
+                            <span>Admin Dashboard</span>
+                        </a>
+                        <a class="nav-link-custom {% if request.endpoint == 'admin.manage_questions' %}active{% endif %}" href="{{ url_for('admin.manage_questions') }}">
+                            <i data-lucide="database" class="nav-icon"></i>
+                            <span>Question Bank</span>
+                        </a>
+                    {% else %}
+                        <a class="nav-link-custom {% if request.endpoint == 'candidate.dashboard' %}active{% endif %}" href="{{ url_for('candidate.dashboard') }}">
+                            <i data-lucide="layout-dashboard" class="nav-icon"></i>
+                            <span>Dashboard</span>
+                        </a>
+                        
+                        <a class="nav-link-custom {% if request.endpoint == 'candidate.profile' and not request.path.endswith('settings') %}active{% endif %}" href="{{ url_for('candidate.profile') }}">
+                            <i data-lucide="user" class="nav-icon"></i>
+                            <span>Profile</span>
+                        </a>
+
+                        <!-- Resume Dropdown -->
+                        <div class="nav-dropdown">
+                            <button class="nav-link-custom nav-dropdown-trigger {% if request.path.startswith('/resume') and not request.path.endswith('match') %}active{% endif %}" aria-expanded="false" aria-haspopup="true">
+                                <i data-lucide="file-text" class="nav-icon"></i>
+                                <span>Resume</span>
+                                <i data-lucide="chevron-down" class="nav-arrow"></i>
+                            </button>
+                            <div class="nav-dropdown-menu" role="menu">
+                                <a href="{{ url_for('candidate.resume_builder') }}" class="dropdown-item-custom" role="menuitem">
+                                    <div class="dropdown-item-content">
+                                        <span class="dropdown-item-title">Resume Builder</span>
+                                        <span class="dropdown-item-desc">Create a modern, ATS-friendly resume.</span>
+                                    </div>
+                                </a>
+                                <a href="{{ url_for('candidate.resume_compare') }}" class="dropdown-item-custom" role="menuitem">
+                                    <div class="dropdown-item-content">
+                                        <span class="dropdown-item-title">Resume Comparison</span>
+                                        <span class="dropdown-item-desc">Compare two resumes side by side.</span>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Career Dropdown -->
+                        <div class="nav-dropdown">
+                            <button class="nav-link-custom nav-dropdown-trigger {% if request.path.startswith('/career') or request.path.endswith('match') %}active{% endif %}" aria-expanded="false" aria-haspopup="true">
+                                <i data-lucide="target" class="nav-icon"></i>
+                                <span>Career</span>
+                                <i data-lucide="chevron-down" class="nav-arrow"></i>
+                            </button>
+                            <div class="nav-dropdown-menu" role="menu">
+                                <a href="{{ url_for('candidate.resume_match') }}" class="dropdown-item-custom" role="menuitem">
+                                    <div class="dropdown-item-content">
+                                        <span class="dropdown-item-title">Job Match</span>
+                                        <span class="dropdown-item-desc">Audit your resume compatibility with job descriptions.</span>
+                                    </div>
+                                </a>
+                                <div class="dropdown-item-custom disabled-expansion" title="Future Expansion">
+                                    <div class="dropdown-item-content">
+                                        <span class="dropdown-item-title">Salary Insights <span class="badge bg-secondary-subtle text-secondary rounded-pill">Soon</span></span>
+                                        <span class="dropdown-item-desc">Compare dynamic salary metrics.</span>
+                                    </div>
+                                </div>
+                                <div class="dropdown-item-custom disabled-expansion" title="Future Expansion">
+                                    <div class="dropdown-item-content">
+                                        <span class="dropdown-item-title">Career Roadmap <span class="badge bg-secondary-subtle text-secondary rounded-pill">Soon</span></span>
+                                        <span class="dropdown-item-desc">AI-generated step-by-step career path.</span>
+                                    </div>
+                                </div>
+                                <div class="dropdown-item-custom disabled-expansion" title="Future Expansion">
+                                    <div class="dropdown-item-content">
+                                        <span class="dropdown-item-title">Company Insights <span class="badge bg-secondary-subtle text-secondary rounded-pill">Soon</span></span>
+                                        <span class="dropdown-item-desc">Research targeted organizational profiles.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <a class="nav-link-custom {% if request.path.startswith('/master-coach') or request.path.startswith('/interview') %}active{% endif %}" href="{{ url_for('candidate.start_interview') }}">
+                            <i data-lucide="brain-circuit" class="nav-icon"></i>
+                            <span>Master Coach</span>
+                        </a>
+
+                        <a class="nav-link-custom {% if request.path.endswith('settings') %}active{% endif %}" href="{{ url_for('candidate.settings_redirect') }}">
+                            <i data-lucide="settings" class="nav-icon"></i>
+                            <span>Settings</span>
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <!-- Right Section: Actions & Profile -->
+            <div class="nav-right">
+                {% if current_user.is_authenticated %}
+                    <!-- Theme Toggle Switch -->
+                    <button class="btn-theme-toggle-custom" id="themeToggleBtn" title="Toggle Light/Dark Theme" aria-label="Toggle light and dark theme">
+                        <i class="fa-solid fa-moon text-warning fs-5" id="themeIcon"></i>
+                    </button>
+
+                    <!-- Notifications -->
+                    <div class="nav-dropdown nav-notification">
+                        <button class="nav-action-btn nav-dropdown-trigger" id="notificationBtn" aria-label="Notifications" aria-expanded="false" aria-haspopup="true">
+                            <i data-lucide="bell" class="nav-icon"></i>
+                            <span class="notification-badge pulse-badge">4</span>
+                        </button>
+                        <div class="nav-dropdown-menu dropdown-menu-right" role="menu">
+                            <div class="dropdown-header">
+                                <span>Notifications</span>
+                                <span class="badge bg-primary-subtle text-primary rounded-pill">4 New</span>
+                            </div>
+                            <div class="notification-list">
+                                <div class="notification-item">
+                                    <div class="notification-dot"></div>
+                                    <div class="notification-info">
+                                        <p class="notification-text">Resume analysis completed</p>
+                                        <span class="notification-time">2 mins ago</span>
+                                    </div>
+                                </div>
+                                <div class="notification-item">
+                                    <div class="notification-dot"></div>
+                                    <div class="notification-info">
+                                        <p class="notification-text">Job Match updated</p>
+                                        <span class="notification-time">1 hr ago</span>
+                                    </div>
+                                </div>
+                                <div class="notification-item">
+                                    <div class="notification-dot"></div>
+                                    <div class="notification-info">
+                                        <p class="notification-text">Interview feedback available</p>
+                                        <span class="notification-time">4 hrs ago</span>
+                                    </div>
+                                </div>
+                                <div class="notification-item">
+                                    <div class="notification-dot"></div>
+                                    <div class="notification-info">
+                                        <p class="notification-text">Profile completion reminder</p>
+                                        <span class="notification-time">1 day ago</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Profile Dropdown -->
+                    <div class="nav-dropdown nav-user-profile">
+                        <button class="nav-profile-btn nav-dropdown-trigger" id="userProfileBtn" aria-label="User Profile menu" aria-expanded="false" aria-haspopup="true">
+                            {% if current_user.profile_pic %}
+                                <img src="{{ current_user.profile_pic }}" class="nav-avatar" alt="{{ current_user.username }}">
+                            {% else %}
+                                <div class="nav-avatar initials-avatar">
+                                    {% if current_user.first_name and current_user.last_name %}
+                                        {{ current_user.first_name[0]|upper }}{{ current_user.last_name[0]|upper }}
+                                    {% elif current_user.first_name %}
+                                        {{ current_user.first_name[0:2]|upper }}
+                                    {% else %}
+                                        {{ current_user.username[0:2]|upper }}
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                            <span class="nav-username d-none d-md-inline">
+                                {% if current_user.first_name %}
+                                    {{ current_user.first_name }}
+                                    {% if current_user.last_name %}
+                                         {{ current_user.last_name }}
+                                    {% endif %}
+                                {% else %}
+                                    {{ current_user.username }}
+                                {% endif %}
+                            </span>
+                            <i data-lucide="chevron-down" class="nav-arrow"></i>
+                        </button>
+                        <div class="nav-dropdown-menu dropdown-menu-right" role="menu">
+                            {% if current_user.role != 'admin' %}
+                                <a href="{{ url_for('candidate.profile') }}" class="dropdown-item-custom" role="menuitem">
+                                    <i data-lucide="user" class="dropdown-icon"></i>
+                                    <span>My Profile</span>
+                                </a>
+                                <a href="{{ url_for('candidate.profile') }}#career-preferences" class="dropdown-item-custom" role="menuitem">
+                                    <i data-lucide="target" class="dropdown-icon"></i>
+                                    <span>Career Preferences</span>
+                                </a>
+                                <a href="{{ url_for('candidate.profile') }}#resume-management" class="dropdown-item-custom" role="menuitem">
+                                    <i data-lucide="file-text" class="dropdown-icon"></i>
+                                    <span>Resume</span>
+                                </a>
+                                <a href="{{ url_for('candidate.settings_redirect') }}" class="dropdown-item-custom" role="menuitem">
+                                    <i data-lucide="settings" class="dropdown-icon"></i>
+                                    <span>Settings</span>
+                                </a>
+                            {% endif %}
+                            <a href="#" class="dropdown-item-custom" role="menuitem" onclick="alert('Help & Support is currently under construction. Please check back later!')">
+                                <i data-lucide="help-circle" class="dropdown-icon"></i>
+                                <span>Help & Support</span>
+                            </a>
+                            <div class="dropdown-divider-custom"></div>
+                            <a href="{{ url_for('auth.logout') }}" class="dropdown-item-custom text-danger" role="menuitem">
+                                <i data-lucide="log-out" class="dropdown-icon text-danger"></i>
+                                <span>Logout</span>
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- Mobile Menu Hamburger Button -->
+                    <button class="nav-mobile-hamburger d-lg-none" id="mobileMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false">
+                        <i data-lucide="menu" id="hamburgerIcon"></i>
+                    </button>
+                {% else %}
+                    <!-- Not Authenticated actions -->
+                    <button class="btn-theme-toggle-custom me-2" id="themeToggleBtn" title="Toggle Light/Dark Theme">
+                        <i class="fa-solid fa-moon text-warning fs-5" id="themeIcon"></i>
+                    </button>
+                    <a class="btn btn-outline-secondary btn-sm rounded-pill px-3 me-2" href="{{ url_for('auth.login') }}">Login</a>
+                    <a class="btn btn-primary btn-sm rounded-pill px-3" href="{{ url_for('auth.register') }}">Register</a>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Mobile Dropdown Menu -->
+        {% if current_user.is_authenticated %}
+            <div class="nav-mobile-menu" id="navMobileMenu">
+                <div class="mobile-menu-links">
+                    {% if current_user.role == 'admin' %}
+                        <a class="nav-link-custom-mobile {% if request.endpoint == 'admin.admin_dashboard' %}active{% endif %}" href="{{ url_for('admin.admin_dashboard') }}">
+                            <i data-lucide="layout-dashboard" class="nav-icon"></i>
+                            <span>Admin Dashboard</span>
+                        </a>
+                        <a class="nav-link-custom-mobile {% if request.endpoint == 'admin.manage_questions' %}active{% endif %}" href="{{ url_for('admin.manage_questions') }}">
+                            <i data-lucide="database" class="nav-icon"></i>
+                            <span>Question Bank</span>
+                        </a>
+                    {% else %}
+                        <a class="nav-link-custom-mobile {% if request.endpoint == 'candidate.dashboard' %}active{% endif %}" href="{{ url_for('candidate.dashboard') }}">
+                            <i data-lucide="layout-dashboard" class="nav-icon"></i>
+                            <span>Dashboard</span>
+                        </a>
+                        <a class="nav-link-custom-mobile {% if request.endpoint == 'candidate.profile' and not request.path.endswith('settings') %}active{% endif %}" href="{{ url_for('candidate.profile') }}">
+                            <i data-lucide="user" class="nav-icon"></i>
+                            <span>Profile</span>
+                        </a>
+                        
+                        <!-- Resume Collapse Section -->
+                        <div class="mobile-collapse-group">
+                            <button class="mobile-collapse-trigger" onclick="toggleMobileCollapse('mobileResumeGroup')">
+                                <span class="d-flex align-items-center gap-2">
+                                    <i data-lucide="file-text" class="nav-icon"></i>
+                                    <span>Resume Tools</span>
+                                </span>
+                                <i data-lucide="chevron-down" class="collapse-arrow"></i>
+                            </button>
+                            <div class="mobile-collapse-content" id="mobileResumeGroup">
+                                <a href="{{ url_for('candidate.resume_builder') }}" class="mobile-sublink">Resume Builder</a>
+                                <a href="{{ url_for('candidate.resume_compare') }}" class="mobile-sublink">Resume Comparison</a>
+                            </div>
+                        </div>
+
+                        <!-- Career Collapse Section -->
+                        <div class="mobile-collapse-group">
+                            <button class="mobile-collapse-trigger" onclick="toggleMobileCollapse('mobileCareerGroup')">
+                                <span class="d-flex align-items-center gap-2">
+                                    <i data-lucide="target" class="nav-icon"></i>
+                                    <span>Career Tools</span>
+                                </span>
+                                <i data-lucide="chevron-down" class="collapse-arrow"></i>
+                            </button>
+                            <div class="mobile-collapse-content" id="mobileCareerGroup">
+                                <a href="{{ url_for('candidate.resume_match') }}" class="mobile-sublink">Job Match</a>
+                            </div>
+                        </div>
+
+                        <a class="nav-link-custom-mobile {% if request.path.startswith('/master-coach') or request.path.startswith('/interview') %}active{% endif %}" href="{{ url_for('candidate.start_interview') }}">
+                            <i data-lucide="brain-circuit" class="nav-icon"></i>
+                            <span>Master Coach</span>
+                        </a>
+                        <a class="nav-link-custom-mobile {% if request.path.endswith('settings') %}active{% endif %}" href="{{ url_for('candidate.settings_redirect') }}">
+                            <i data-lucide="settings" class="nav-icon"></i>
+                            <span>Settings</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        <div class="container py-4">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="row justify-content-center">
+                        <div class="col-md-10">
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show glass-card border-{{ category }}" role="alert">
+                                    <div class="d-flex align-items-center">
+                                        {% if category == 'success' %}
+                                            <i class="fa-solid fa-circle-check fs-4 me-3 text-success"></i>
+                                        {% elif category == 'danger' or category == 'error' %}
+                                            <i class="fa-solid fa-circle-exclamation fs-4 me-3 text-danger"></i>
+                                        {% else %}
+                                            <i class="fa-solid fa-circle-info fs-4 me-3 text-info"></i>
+                                        {% endif %}
+                                        <div>{{ message }}</div>
+                                    </div>
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer mt-auto py-3 glass-footer">
+        <div class="container text-center">
+            <p class="mb-0 text-muted">&copy; 2026 Mr.Coach. Powered by Advanced Natural Language Processing.</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            lucide.createIcons();
+
+            // Sticky Shadow on Scroll
+            const navbar = document.getElementById("mainNavbar");
+            if (navbar) {
+                const checkScroll = () => {
+                    if (window.scrollY > 10) {
+                        navbar.classList.add("nav-scrolled");
+                    } else {
+                        navbar.classList.remove("nav-scrolled");
+                    }
+                };
+                window.addEventListener("scroll", checkScroll);
+                checkScroll(); // Run once on load
+            }
+
+            // Dropdown Toggles (Desktop/General)
+            const dropdowns = document.querySelectorAll(".nav-dropdown");
+            dropdowns.forEach(dropdown => {
+                const trigger = dropdown.querySelector(".nav-dropdown-trigger");
+                const menu = dropdown.querySelector(".nav-dropdown-menu");
+                if (trigger && menu) {
+                    trigger.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        // Close other dropdowns
+                        dropdowns.forEach(other => {
+                            if (other !== dropdown) {
+                                other.querySelector(".nav-dropdown-trigger")?.setAttribute("aria-expanded", "false");
+                                other.querySelector(".nav-dropdown-menu")?.classList.remove("show");
+                            }
+                        });
+                        const isExpanded = trigger.getAttribute("aria-expanded") === "true";
+                        trigger.setAttribute("aria-expanded", !isExpanded ? "true" : "false");
+                        menu.classList.toggle("show");
+                    });
+                }
+            });
+
+            // Close dropdowns on outside click or Esc
+            document.addEventListener("click", () => {
+                dropdowns.forEach(dropdown => {
+                    dropdown.querySelector(".nav-dropdown-trigger")?.setAttribute("aria-expanded", "false");
+                    dropdown.querySelector(".nav-dropdown-menu")?.classList.remove("show");
+                });
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    dropdowns.forEach(dropdown => {
+                        dropdown.querySelector(".nav-dropdown-trigger")?.setAttribute("aria-expanded", "false");
+                        dropdown.querySelector(".nav-dropdown-menu")?.classList.remove("show");
+                    });
+                }
+            });
+
+            // Mobile Menu Toggle
+            const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+            const navMobileMenu = document.getElementById("navMobileMenu");
+            const hamburgerIcon = document.getElementById("hamburgerIcon");
+            if (mobileMenuBtn && navMobileMenu) {
+                mobileMenuBtn.addEventListener("click", () => {
+                    const isOpen = navMobileMenu.classList.toggle("open");
+                    mobileMenuBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+                    if (hamburgerIcon) {
+                        if (isOpen) {
+                            hamburgerIcon.setAttribute("data-lucide", "x");
+                        } else {
+                            hamburgerIcon.setAttribute("data-lucide", "menu");
+                        }
+                        lucide.createIcons();
+                    }
+                });
+            }
+        });
+
+        // Mobile Collapse Accordion
+        function toggleMobileCollapse(id) {
+            const content = document.getElementById(id);
+            if (content) {
+                content.classList.toggle("open");
+                const trigger = content.previousElementSibling;
+                if (trigger) {
+                    trigger.classList.toggle("active");
+                }
+            }
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

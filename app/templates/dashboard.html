@@ -1,0 +1,669 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block head %}
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+    /* Section and layout spacings */
+    .dashboard-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+    }
+    
+    /* Welcome Banner styles */
+    .banner-card {
+        height: 180px;
+        position: relative;
+        background: #ffffff;
+        border: 1px solid #E5E7EB;
+        border-radius: 20px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
+        padding: 32px;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+    }
+    body.dark-theme .banner-card {
+        background: var(--bg-secondary);
+        border-color: var(--border-glass);
+        box-shadow: var(--card-shadow);
+    }
+    .banner-graphic {
+        position: absolute;
+        right: 40px;
+        top: 50%;
+        transform: translateY(-50%);
+        height: 140px;
+        width: auto;
+        opacity: 0.85;
+        z-index: 2;
+    }
+
+    /* KPI scorecard styles */
+    .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+    }
+    @media (max-width: 991.98px) {
+        .kpi-row {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    @media (max-width: 575.98px) {
+        .kpi-row {
+            grid-template-columns: 1fr;
+        }
+    }
+    .kpi-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        color: #6B7280;
+    }
+    body.dark-theme .kpi-header {
+        color: var(--text-muted);
+    }
+    .kpi-icon {
+        width: 24px;
+        height: 24px;
+        color: #2563EB;
+    }
+    .kpi-trend {
+        font-size: 12px;
+        margin-top: 6px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    /* Main layout sections */
+    .dashboard-columns {
+        display: grid;
+        grid-template-columns: 55% 45%;
+        gap: 24px;
+    }
+    .recommendations-history-columns {
+        display: grid;
+        grid-template-columns: 35% 65%;
+        gap: 24px;
+    }
+    @media (max-width: 991.98px) {
+        .dashboard-columns, .recommendations-history-columns {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Skill gap badge lists */
+    .skill-panel-success {
+        background: rgba(16, 185, 129, 0.04);
+        border: 1px solid rgba(16, 185, 129, 0.15);
+        border-radius: 12px;
+        padding: 16px;
+        height: 100%;
+    }
+    .skill-panel-danger {
+        background: rgba(239, 68, 68, 0.04);
+        border: 1px solid rgba(239, 68, 68, 0.15);
+        border-radius: 12px;
+        padding: 16px;
+        height: 100%;
+    }
+    .skill-badge-green {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10B981;
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        border-radius: 20px;
+        padding: 4px 10px;
+        font-size: 13px;
+        font-weight: 500;
+        display: inline-block;
+        margin: 4px;
+    }
+    .skill-badge-red {
+        background: rgba(239, 68, 68, 0.1);
+        color: #EF4444;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: 20px;
+        padding: 4px 10px;
+        font-size: 13px;
+        font-weight: 500;
+        display: inline-block;
+        margin: 4px;
+    }
+
+    /* Recommendations layout */
+    .recommendation-card {
+        background: #ffffff;
+        border: 1px solid #E5E7EB;
+        border-radius: 16px;
+        padding: 16px;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    body.dark-theme .recommendation-card {
+        background: rgba(255, 255, 255, 0.02);
+        border-color: var(--border-glass);
+    }
+    .recommendation-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Drag & Drop resume zone */
+    .resume-dropzone {
+        border: 2px dashed #3b82f6;
+        background: rgba(59, 130, 246, 0.02);
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .resume-dropzone:hover {
+        background: rgba(59, 130, 246, 0.05);
+        border-color: #2563eb;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container dashboard-grid py-4">
+
+    <!-- WELCOME BANNER SECTION -->
+    <div class="banner-card">
+        <div class="row align-items-center w-100 z-3">
+            <div class="col-lg-7">
+                <h2 class="fw-medium dash-title heading-font mb-2">👋 Welcome Back, {{ current_user.first_name or current_user.username }}</h2>
+                <p class="text-muted dash-body mb-4">Continue your interview preparation today.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if active_resume %}
+                        <button type="button" class="btn btn-profile-secondary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#uploadResumeModal">
+                            <i data-lucide="refresh-cw" class="me-1 d-inline" style="width:16px;"></i> Replace Resume
+                        </button>
+                    {% else %}
+                        <button type="button" class="btn btn-profile-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#uploadResumeModal">
+                            <i data-lucide="file-up" class="me-1 d-inline" style="width:16px;"></i> Upload Resume
+                        </button>
+                    {% endif %}
+                    <a href="{{ url_for('candidate.start_interview') }}" class="btn btn-profile-primary rounded-pill px-4">
+                        <i data-lucide="play" class="me-1 d-inline" style="width:16px;"></i> Start Mock Interview
+                    </a>
+                </div>
+            </div>
+            
+            <div class="col-lg-5 text-lg-end d-none d-lg-block">
+                <!-- Circular progress banner content -->
+                <div class="d-inline-flex align-items-center gap-3 bg-light bg-opacity-25 border border-light-subtle p-3 rounded-4">
+                    <div style="position: relative; width: 60px; height: 60px;">
+                        <svg viewBox="0 0 36 36" class="w-100 h-100">
+                            <path class="text-secondary" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" opacity="0.1"/>
+                            <path class="text-primary" stroke-width="3.5" stroke-dasharray="{{ current_user.profile_completion }}, 100" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                        </svg>
+                        <div class="position-absolute top-50 start-50 translate-middle fw-bold profile-small-text text-main">
+                            {{ current_user.profile_completion }}%
+                        </div>
+                    </div>
+                    <div class="text-start">
+                        <span class="d-block fw-bold text-main profile-small-text">Profile Complete</span>
+                        <span class="text-muted profile-small-text">Complete recommendations</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- SVG Graphic Illustrator -->
+        <svg class="banner-graphic d-none d-lg-block" viewBox="0 0 300 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="200" cy="70" r="60" fill="rgba(37, 99, 235, 0.08)"/>
+            <circle cx="160" cy="100" r="40" fill="rgba(139, 92, 246, 0.06)"/>
+            <path d="M40 100 L100 60 L160 80 L240 30 L270 45" stroke="#2563EB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>
+            <circle cx="240" cy="30" r="6" fill="#2563EB"/>
+        </svg>
+    </div>
+
+    <!-- 4 KPI CARD MATRIX -->
+    <div class="kpi-row">
+        <!-- Card 1: Resume Score -->
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="dash-card-title fw-medium">Resume Score</span>
+                <i data-lucide="file-text" class="kpi-icon"></i>
+            </div>
+            <div class="dash-stat heading-font">
+                {% if active_resume %}{{ active_resume.resume_score }}%{% else %}0%{% endif %}
+            </div>
+            <div class="kpi-trend text-success">
+                <i class="fa-solid fa-arrow-trend-up"></i>
+                <span class="text-muted dash-caption">{% if active_resume %}ATS Audit Active{% else %}Pending Upload{% endif %}</span>
+            </div>
+        </div>
+        
+        <!-- Card 2: Job Match -->
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="dash-card-title fw-medium">Job Match</span>
+                <i data-lucide="target" class="kpi-icon"></i>
+            </div>
+            <div class="dash-stat heading-font">
+                {{ match_percentage }}%
+            </div>
+            <div class="kpi-trend {% if match_percentage >= 70 %}text-success{% else %}text-warning{% endif %}">
+                <i class="fa-solid {% if match_percentage >= 70 %}fa-circle-check{% else %}fa-circle-exclamation{% endif %}"></i>
+                <span class="text-muted dash-caption">{% if match_percentage >= 75 %}Excellent Match{% elif match_percentage >= 50 %}Good Match{% else %}Needs Prep{% endif %}</span>
+            </div>
+        </div>
+        
+        <!-- Card 3: Mock Interviews -->
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="dash-card-title fw-medium">Mock Interviews</span>
+                <i data-lucide="brain" class="kpi-icon"></i>
+            </div>
+            <div class="dash-stat heading-font">
+                {{ total_sessions }}
+            </div>
+            <div class="kpi-trend text-success">
+                <i class="fa-solid fa-plus"></i>
+                <span class="text-muted dash-caption">+{{ new_this_week }} This Week</span>
+            </div>
+        </div>
+        
+        <!-- Card 4: Interview Readiness -->
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="dash-card-title fw-medium">Interview Readiness</span>
+                <i data-lucide="mic" class="kpi-icon"></i>
+            </div>
+            <!-- Jinja readiness formula -->
+            {% set readiness = ((current_user.profile_completion + (avg_score or 0) + match_percentage) / 3) | int if avg_score > 0 else ((current_user.profile_completion + match_percentage) / 2) | int %}
+            <div class="dash-stat heading-font">
+                {{ readiness }}%
+            </div>
+            <div class="kpi-trend text-primary">
+                <i class="fa-solid fa-chart-line"></i>
+                <span class="text-muted dash-caption">{% if readiness >= 75 %}Ready{% else %}Improving{% endif %}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 3: SKILL GAP (LEFT) & PERFORMANCE ANALYTICS (RIGHT) -->
+    <div class="dashboard-columns">
+        <!-- Skill Gap Analysis -->
+        <div class="profile-card h-100 d-flex flex-column">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <h4 class="fw-medium dash-section-title heading-font mb-0">Skill Gap Analysis</h4>
+                
+                <!-- Target Role Selection Form -->
+                <form method="GET" class="d-flex align-items-center">
+                    <select name="target_role" onchange="this.form.submit()" class="form-select form-select-sm glass-input py-1 border-primary rounded-pill profile-small-text">
+                        {% for r_key, r_info in target_roles.items() %}
+                            <option value="{{ r_key }}" {% if selected_role == r_key %}selected{% endif %}>{{ r_info.name }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+            
+            <div class="mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="fw-medium dash-body">Overall Match for {{ target_role_name }}</span>
+                    <span class="text-primary fw-bold dash-body">{{ match_percentage }}% Match</span>
+                </div>
+                <div class="progress rounded-pill bg-dark-subtle" style="height: 8px;">
+                    <div class="progress-bar bg-gradient rounded-pill" role="progressbar" style="width: {{ match_percentage }}%;"></div>
+                </div>
+            </div>
+            
+            <div class="row g-3 flex-grow-1">
+                <!-- Matching Skills -->
+                <div class="col-md-6">
+                    <div class="skill-panel-success">
+                        <h6 class="fw-bold text-success profile-small-text mb-3"><i class="fa-solid fa-circle-check me-1"></i> Matching Skills</h6>
+                        {% if matching_skills %}
+                            <div style="max-height: 180px; overflow-y: auto;">
+                                {% for s in matching_skills %}
+                                    <span class="skill-badge-green">{{ s }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-muted dash-caption mb-0">No matching skills found. Try uploading a resume to match.</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <!-- Skill Gaps -->
+                <div class="col-md-6">
+                    <div class="skill-panel-danger">
+                        <h6 class="fw-bold text-danger profile-small-text mb-3"><i class="fa-solid fa-circle-xmark me-1"></i> Skill Gaps</h6>
+                        {% if missing_skills %}
+                            <div style="max-height: 180px; overflow-y: auto;">
+                                {% for s in missing_skills %}
+                                    <span class="skill-badge-red">{{ s }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-success dash-caption mb-0"><i class="fa-solid fa-trophy"></i> Ready for target role!</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4 pt-3 border-top border-light-subtle">
+                <a href="{{ url_for('candidate.profile') }}" class="text-primary text-decoration-none fw-medium profile-small-text hover-lift d-inline-block">
+                    View Detailed Skill Report &rarr;
+                </a>
+            </div>
+        </div>
+
+        <!-- Performance Analytics -->
+        <div class="profile-card h-100 d-flex flex-column">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <h4 class="fw-medium dash-section-title heading-font mb-0">Performance Analytics</h4>
+                <select class="form-select form-select-sm glass-input py-1 border-light rounded-pill profile-small-text w-auto">
+                    <option>Overall</option>
+                    <option>This Month</option>
+                    <option>This Week</option>
+                </select>
+            </div>
+            
+            <!-- Radar Chart -->
+            <div class="chart-container-radar flex-grow-1 mb-2">
+                <canvas id="radarChart"></canvas>
+            </div>
+            
+            <div class="pt-3 border-top border-light-subtle text-end">
+                <a href="{{ url_for('candidate.profile') }}#performance-stats" class="text-primary text-decoration-none fw-medium profile-small-text hover-lift d-inline-block">
+                    View Analytics &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 4: AI RECOMMENDATIONS (LEFT) & INTERVIEW HISTORY (RIGHT) -->
+    <div class="recommendations-history-columns">
+        <!-- AI Recommendations -->
+        <div class="profile-card h-100 d-flex flex-column">
+            <h4 class="fw-medium dash-section-title heading-font mb-4">AI Recommendations</h4>
+            
+            <div class="d-flex flex-column gap-3 flex-grow-1">
+                <!-- Card 1: Improve Resume -->
+                <div class="recommendation-card d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-2 bg-primary-subtle text-primary rounded-3">
+                            <i data-lucide="file-text" style="width:20px; height:20px;"></i>
+                        </div>
+                        <div>
+                            <span class="d-block fw-bold text-main profile-small-text">Improve Resume</span>
+                            <span class="text-muted profile-small-text">Estimated time: 5 mins</span>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('candidate.profile') }}" class="btn btn-sm btn-profile-primary rounded-pill px-3 profile-small-text">Improve Now</a>
+                </div>
+                
+                <!-- Card 2: Learn Missing Skills -->
+                <div class="recommendation-card d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-2 bg-warning-subtle text-warning rounded-3">
+                            <i data-lucide="sparkles" style="width:20px; height:20px;"></i>
+                        </div>
+                        <div>
+                            <span class="d-block fw-bold text-main profile-small-text">Study Skill Gaps</span>
+                            <span class="text-muted profile-small-text">Estimated time: 15 mins</span>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('candidate.profile') }}" class="btn btn-sm btn-profile-secondary rounded-pill px-3 profile-small-text">Start Learning</a>
+                </div>
+                
+                <!-- Card 3: Take Mock -->
+                <div class="recommendation-card d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-2 bg-success-subtle text-success rounded-3">
+                            <i data-lucide="mic" style="width:20px; height:20px;"></i>
+                        </div>
+                        <div>
+                            <span class="d-block fw-bold text-main profile-small-text">Take Mock Coach</span>
+                            <span class="text-muted profile-small-text">Estimated time: 20 mins</span>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('candidate.start_interview') }}" class="btn btn-sm btn-profile-primary rounded-pill px-3 profile-small-text">Start Interview</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interview History -->
+        <div class="profile-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <h4 class="fw-medium dash-section-title heading-font mb-0">Interview History</h4>
+                <a href="{{ url_for('candidate.start_interview') }}" class="btn btn-profile-primary rounded-pill px-3 profile-small-text">
+                    <i data-lucide="plus" class="me-1 d-inline" style="width:14px;"></i> New Session
+                </a>
+            </div>
+            
+            {% if sessions %}
+                <div class="table-responsive" style="max-height: 240px; overflow-y:auto;">
+                    <table class="table align-middle glass-table">
+                        <thead>
+                            <tr class="profile-small-text text-muted">
+                                <th>Date</th>
+                                <th>Subject</th>
+                                <th>Difficulty</th>
+                                <th>Score</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="profile-small-text text-main">
+                            {% for s in sessions %}
+                                <tr>
+                                    <td><strong>{{ s.created_at.strftime('%Y-%m-%d') }}</strong></td>
+                                    <td><span class="badge bg-primary-subtle text-primary">{{ s.category }}</span></td>
+                                    <td>{{ s.difficulty }}</td>
+                                    <td>
+                                        {% if s.status == 'completed' %}
+                                            <strong class="text-success">{{ s.score }}%</strong>
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if s.status == 'completed' %}
+                                            <span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1">Completed</span>
+                                        {% elif s.status == 'ongoing' %}
+                                            <span class="badge bg-warning-subtle text-warning rounded-pill px-2.5 py-1">Pending</span>
+                                        {% else %}
+                                            <span class="badge bg-danger-subtle text-danger rounded-pill px-2.5 py-1">Failed</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if s.status == 'completed' %}
+                                            <a href="{{ url_for('candidate.session_report', session_id=s.id) }}" class="btn btn-outline-primary btn-sm rounded-pill py-0.5 px-3">
+                                                Report
+                                            </a>
+                                        {% else %}
+                                            <a href="{{ url_for('candidate.interview_arena', session_id=s.id) }}" class="btn btn-profile-primary btn-sm rounded-pill py-0.5 px-3">
+                                                Resume
+                                            </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i data-lucide="mic-off" class="mb-3 mx-auto" style="width:48px; height:48px;"></i>
+                    <p class="mb-3 fw-bold profile-small-text text-main">No interviews completed yet.</p>
+                    <a href="{{ url_for('candidate.start_interview') }}" class="btn btn-profile-primary rounded-pill px-4 profile-small-text">
+                        Start your first mock interview
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<!-- Upload Resume Modal -->
+<div class="modal fade" id="uploadResumeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border border-1">
+            <div class="modal-header border-0 px-4 pt-4">
+                <h5 class="modal-title fw-bold heading-font"><i data-lucide="file-up" class="text-primary me-2 d-inline" style="width:20px;"></i> Upload Resume</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div id="dropzone" class="p-5 resume-dropzone text-center mb-3 bg-glass"
+                     ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)" onclick="triggerResumeSelect()">
+                    <i data-lucide="cloud-lightning" class="text-primary mb-3" style="width:48px; height:48px; margin:auto;"></i>
+                    <h6 class="fw-bold text-main">Drag & Drop Resume File</h6>
+                    <p class="text-muted profile-small-text mb-0">PDF, DOCX, or TXT formats (Max size 10MB)</p>
+                    <input type="file" id="resumeFileInput" class="d-none" accept=".pdf,.docx,.txt" onchange="uploadSelectedResume(event)">
+                </div>
+                <div id="uploadProgress" class="progress rounded-pill bg-dark-subtle d-none" style="height: 6px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-gradient rounded-pill" style="width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<!-- ChartJS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Lucide activation
+        lucide.createIcons();
+        
+        // Radar Chart Performance
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        const scoresData = {{ avg_category_scores | tojson | safe }};
+        const isDemo = {{ completed_sessions_count }} === 0;
+        
+        // Match spec categories
+        const radarLabels = ['Python', 'Web Dev', 'SQL', 'Behavioral', 'Engineering', 'Aptitude'];
+        
+        function getDemoScore(category) {
+            const demo = {
+                'Python': 85,
+                'SQL': 70,
+                'Behavioral': 88,
+                'Web Dev': 75,
+                'Engineering': 80,
+                'Aptitude': 65
+            };
+            return demo[category] || 70;
+        }
+        
+        const radarScores = radarLabels.map(cat => {
+            // Find key case-insensitively
+            const key = Object.keys(scoresData).find(k => k.toLowerCase() === cat.toLowerCase());
+            if (key && scoresData[key]) {
+                return scoresData[key];
+            }
+            return isDemo ? getDemoScore(cat) : 0;
+        });
+        
+        new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: radarLabels,
+                datasets: [{
+                    label: isDemo ? 'Mock Performance (Demo)' : 'Category Match (%)',
+                    data: radarScores,
+                    backgroundColor: 'rgba(37, 99, 235, 0.2)',
+                    borderColor: 'rgba(37, 99, 235, 0.8)',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#2563EB',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#2563EB'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    r: {
+                        angleLines: {
+                            color: 'rgba(107, 114, 128, 0.15)'
+                        },
+                        grid: {
+                            color: 'rgba(107, 114, 128, 0.15)'
+                        },
+                        pointLabels: {
+                            color: '#6B7280',
+                            font: {
+                                family: 'Inter',
+                                size: 11,
+                                weight: '500'
+                            }
+                        },
+                        ticks: {
+                            backdropColor: 'transparent',
+                            color: '#9CA3AF',
+                            font: {
+                                size: 9
+                            },
+                            stepSize: 20
+                        },
+                        min: 0,
+                        max: 100
+                    }
+                }
+            }
+        });
+    });
+
+    /* Upload resume helper modal handlers */
+    function handleDragOver(e) { e.preventDefault(); }
+    function handleDragLeave(e) { e.preventDefault(); }
+    function handleDrop(e) {
+        e.preventDefault();
+        if (e.dataTransfer.files.length) {
+            document.getElementById('resumeFileInput').files = e.dataTransfer.files;
+            uploadSelectedResume();
+        }
+    }
+    function triggerResumeSelect() {
+        document.getElementById('resumeFileInput').click();
+    }
+    async function uploadSelectedResume() {
+        const fileInput = document.getElementById('resumeFileInput');
+        if (fileInput.files.length === 0) return;
+        
+        const file = fileInput.files[0];
+        const formData = new FormData();
+        formData.append('resume', file);
+        
+        const progress = document.getElementById('uploadProgress');
+        progress.classList.remove('d-none');
+        
+        try {
+            const res = await fetch('/api/profile/resume', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await res.json();
+            progress.classList.add('d-none');
+            
+            if (result.success) {
+                alert("Resume uploaded successfully! Reloading dashboard.");
+                window.location.reload();
+            } else {
+                alert(result.error || "Upload failed.");
+            }
+        } catch (err) {
+            progress.classList.add('d-none');
+            alert("An error occurred uploading resume.");
+        }
+    }
+</script>
+{% endblock %}

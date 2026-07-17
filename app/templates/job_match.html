@@ -1,0 +1,477 @@
+{% extends "base.html" %}
+
+{% block title %}Job Match 2.0 - Compatibility Analysis{% endblock %}
+
+{% block head %}
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+    /* Styling constraints matching specifications */
+    .jobmatch-title {
+        font-size: 30px !important;
+        font-weight: 700;
+    }
+    .jobmatch-heading {
+        font-size: 22px !important;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+    .jobmatch-label {
+        font-size: 15px !important;
+        font-weight: 500;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+    }
+    .jobmatch-body {
+        font-size: 14px !important;
+    }
+    
+    /* Premium white SaaS card templates overrides */
+    body.light-theme .premium-card {
+        background: #ffffff !important;
+        border: 1px solid #E5E7EB !important;
+        border-radius: 16px !important;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06) !important;
+        padding: 24px !important;
+        transition: transform 250ms ease, box-shadow 250ms ease;
+    }
+    body.light-theme .premium-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08) !important;
+    }
+    
+    body.dark-theme .premium-card {
+        background: var(--bg-glass) !important;
+        border: 1px solid var(--border-glass) !important;
+        border-radius: 16px !important;
+        box-shadow: var(--card-shadow);
+        padding: 24px !important;
+        backdrop-filter: blur(14px);
+        transition: transform 250ms ease, box-shadow 250ms ease;
+    }
+    body.dark-theme .premium-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(59, 130, 246, 0.3);
+    }
+
+    /* Badges */
+    .skill-badge-green {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10B981;
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 13px;
+        font-weight: 500;
+        display: inline-block;
+        margin: 4px;
+    }
+    .skill-badge-red {
+        background: rgba(239, 68, 68, 0.1);
+        color: #EF4444;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 13px;
+        font-weight: 500;
+        display: inline-block;
+        margin: 4px;
+    }
+
+    /* AI recommendation small cards */
+    .rec-card-small {
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid #E5E7EB;
+        padding: 16px;
+        transition: transform 0.2s ease;
+    }
+    body.dark-theme .rec-card-small {
+        border-color: var(--border-glass);
+    }
+    .rec-card-small:hover {
+        transform: translateY(-2px);
+    }
+
+    /* Circular progress indicator */
+    .circular-score-wrapper {
+        width: 140px;
+        height: 140px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .circular-score-svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform: rotate(-90deg);
+    }
+
+    /* Pulse animation */
+    .animate-pulse {
+        animation: pulseEffect 1.5s infinite ease-in-out;
+    }
+    @keyframes pulseEffect {
+        0%, 100% { opacity: 0.6; }
+        50% { opacity: 1; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- PAGE HEADER -->
+    <div class="premium-card mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="p-2 bg-primary-subtle text-primary rounded-3">
+                <i data-lucide="target" class="fs-2" style="width:32px; height:32px;"></i>
+            </div>
+            <div>
+                <h1 class="jobmatch-title heading-font mb-1">🎯 Job Match</h1>
+                <p class="text-primary fw-medium mb-1">AI Resume Compatibility Analyzer</p>
+                <p class="text-muted mb-0 jobmatch-body">Compare your resume with any job description and receive ATS analysis, skill matching, keyword insights, and AI recommendations.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN FORM AND CONTROLS -->
+    <div class="row g-4 mb-4">
+        <!-- Resume & Job Input Area -->
+        <div class="col-lg-12">
+            <div class="premium-card">
+                <form id="jobMatchForm" method="POST" action="{{ url_for('candidate.resume_match') }}" onsubmit="runAIAnalysis(event)">
+                    
+                    <!-- SECTION 1: RESUME SELECTION -->
+                    <div class="mb-4">
+                        <h4 class="jobmatch-heading"><i data-lucide="file-text" class="text-primary me-2" style="width:20px; height:20px; display:inline;"></i> Resume Selection</h4>
+                        
+                        <div class="row align-items-center g-3 bg-light bg-opacity-25 border border-light-subtle rounded-4 p-3">
+                            <div class="col-md-5">
+                                <label class="jobmatch-label">Current Resume</label>
+                                <div class="fw-bold text-main" id="currentResumeNameLabel">
+                                    {% if selected_resume %}{{ selected_resume.filename }}{% elif resumes %}{{ resumes[0].filename }}{% else %}No Resume Uploaded{% endif %}
+                                </div>
+                                <span class="badge bg-success-subtle text-success rounded-pill mt-1 px-2.5 py-1 profile-small-text">
+                                    <i data-lucide="check" class="d-inline" style="width:12px; height:12px; margin-right:4px;"></i> Active Resume
+                                </span>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="jobmatch-label d-block">Resume Score</span>
+                                <span class="fw-bold text-primary" style="font-size: 20px;">
+                                    {% if selected_resume %}{{ selected_resume.resume_score }}%{% elif resumes %}{{ resumes[0].resume_score }}%{% else %}0%{% endif %}
+                                </span>
+                                <span class="d-block profile-small-text text-success">✔ ATS Ready</span>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="jobmatch-label">Change Resume</label>
+                                <select name="resume_id" id="resumeSelect" class="form-select glass-input profile-small-text py-1.5" onchange="syncSelectedResumeLabel(this)">
+                                    {% for r in resumes %}
+                                        <option value="{{ r.id }}" data-filename="{{ r.filename }}" data-score="{{ r.resume_score }}" {% if selected_resume and r.id == selected_resume.id %}selected{% endif %}>{{ r.label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: JOB DESCRIPTION -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h4 class="jobmatch-heading mb-0"><i data-lucide="align-left" class="text-primary me-2" style="width:20px; height:20px; display:inline;"></i> Job Description</h4>
+                            <span id="charCountLabel" class="profile-small-text text-muted">0 Characters</span>
+                        </div>
+                        <textarea name="jd_text" id="jdTextarea" class="form-control glass-input w-100" style="height:300px; resize:vertical;" 
+                                  placeholder="Paste the complete job description here...&#10;&#10;Responsibilities&#10;Requirements&#10;Preferred Skills&#10;Qualifications&#10;Technologies" required>{% if jd_text %}{{ jd_text }}{% endif %}</textarea>
+                    </div>
+
+                    <!-- SECTION 3: ANALYZE BUTTON -->
+                    <div class="text-center">
+                        <button type="submit" id="analyzeSubmitBtn" class="btn btn-profile-primary rounded-pill px-5 py-2.5 fs-6">
+                            <span id="analyzeBtnSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                            <span id="analyzeBtnText"><i data-lucide="cpu" class="me-1 d-inline" style="width:18px;"></i> Analyze Job Match</span>
+                        </button>
+                    </div>
+
+                </form>
+                
+                <!-- Sequential AI Processing overlay -->
+                <div id="aiLoaderSection" class="mt-4 p-4 border border-light-subtle rounded-4 bg-light bg-opacity-25 d-none">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2"><span class="spinner-border spinner-border-sm text-primary"></span> 🤖 AI Analyzing...</h5>
+                    <div class="d-flex flex-column gap-2" id="aiStepsList">
+                        <div id="step-read" class="text-muted jobmatch-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Reading Resume</div>
+                        <div id="step-extract" class="text-muted jobmatch-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Extracting Keywords</div>
+                        <div id="step-compare" class="text-muted jobmatch-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Comparing Skills</div>
+                        <div id="step-ats" class="text-muted jobmatch-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Calculating ATS Score</div>
+                        <div id="step-suggest" class="text-muted jobmatch-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Generating Suggestions</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI COMPATIBILITY RESULTS DASHBOARD -->
+    {% if matched %}
+    <div id="resultsDashboard" class="row g-4 animate-fade-in">
+        
+        <!-- SECTION 4: AI Compatibility indicators -->
+        <div class="col-lg-4">
+            <div class="premium-card text-center h-100 d-flex flex-column align-items-center justify-content-center">
+                <span class="jobmatch-label">Overall Match Score</span>
+                <div class="circular-score-wrapper my-3">
+                    <svg class="circular-score-svg" width="140" height="140" viewBox="0 0 36 36">
+                        <path stroke-width="2.5" stroke="#e2e8f0" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" opacity="0.2"/>
+                        <path stroke-width="3" stroke="#10B981" stroke-linecap="round" stroke-dasharray="{{ results.match_score }}, 100" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                    </svg>
+                    <span class="fw-bold text-success heading-font" style="font-size: 40px;">{{ results.match_score }}%</span>
+                </div>
+                
+                <h5 class="fw-bold text-success mb-2">Excellent Match</h5>
+                <p class="profile-small-text text-muted">Your profile is a strong fit for the core specifications of this role.</p>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="premium-card h-100">
+                <h4 class="jobmatch-heading mb-4"><i data-lucide="bar-chart-2" class="text-primary me-2" style="width:20px; height:20px; display:inline;"></i> ATS Compatibility</h4>
+                
+                <!-- ATS progress bar -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="fw-semibold jobmatch-body">ATS Scan Compatibility Rate</span>
+                        <span class="fw-bold text-primary jobmatch-body">{{ results.compatibility_score }}%</span>
+                    </div>
+                    <div class="progress rounded-pill bg-dark-subtle" style="height: 10px;">
+                        <div class="progress-bar bg-gradient rounded-pill" style="width: {{ results.compatibility_score }}%;"></div>
+                    </div>
+                </div>
+
+                <!-- Match Keyword summaries -->
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-4 bg-success bg-opacity-5 border border-success border-opacity-15 h-100">
+                            <h6 class="fw-bold text-success profile-small-text mb-3"><i data-lucide="check" class="d-inline" style="width:14px; height:14px; margin-right:4px;"></i> Matching Keywords</h6>
+                            <div style="max-height: 140px; overflow-y:auto;">
+                                {% for kw in results.matching_keywords %}
+                                    <span class="skill-badge-green">{{ kw }}</span>
+                                {% else %}
+                                    <span class="text-muted profile-small-text">No matches.</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-4 bg-danger bg-opacity-5 border border-danger border-opacity-15 h-100">
+                            <h6 class="fw-bold text-danger profile-small-text mb-3"><i data-lucide="x" class="d-inline" style="width:14px; height:14px; margin-right:4px;"></i> Missing Keywords</h6>
+                            <div style="max-height: 140px; overflow-y:auto;">
+                                {% for kw in results.missing_keywords %}
+                                    <span class="skill-badge-red">{{ kw }}</span>
+                                {% else %}
+                                    <span class="text-success profile-small-text">✔ Fully matched!</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STRENGTHS AND IMPROVEMENTS ROW -->
+        <div class="col-md-6">
+            <div class="premium-card h-100">
+                <h4 class="jobmatch-heading text-success"><i data-lucide="thumbs-up" class="me-2 text-success" style="width:20px; height:20px; display:inline;"></i> Resume Strengths</h4>
+                <ul class="list-unstyled mb-0 d-flex flex-column gap-2.5 mt-3">
+                    {% for st in results.strengths %}
+                        <li class="jobmatch-body d-flex align-items-start gap-2">
+                            <i data-lucide="check-circle" class="text-success flex-shrink-0 mt-0.5" style="width:16px; height:16px;"></i>
+                            <span>{{ st }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="premium-card h-100">
+                <h4 class="jobmatch-heading text-danger"><i data-lucide="alert-circle" class="me-2 text-danger" style="width:20px; height:20px; display:inline;"></i> Areas for Improvement</h4>
+                <ul class="list-unstyled mb-0 d-flex flex-column gap-2.5 mt-3">
+                    {% for imp in results.improvements %}
+                        <li class="jobmatch-body d-flex align-items-start gap-2">
+                            <i data-lucide="alert-triangle" class="text-danger flex-shrink-0 mt-0.5" style="width:16px; height:16px;"></i>
+                            <span>{{ imp }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- SECTION 5 & 6: AI RECOMMENDATIONS & READINESS -->
+        <div class="col-lg-5">
+            <div class="premium-card h-100">
+                <h4 class="jobmatch-heading"><i data-lucide="activity" class="text-primary me-2" style="width:20px; height:20px; display:inline;"></i> Interview Readiness</h4>
+                
+                <div class="p-3 bg-light bg-opacity-25 rounded-4 border mb-4 mt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-semibold profile-small-text">Readiness Rating</span>
+                        <span class="fw-bold text-success">{{ results.readiness }}%</span>
+                    </div>
+                    <div class="progress rounded-pill bg-dark-subtle mb-3" style="height: 8px;">
+                        <div class="progress-bar bg-success rounded-pill" style="width: {{ results.readiness }}%;"></div>
+                    </div>
+                    <p class="profile-small-text text-muted mb-0">
+                        Based on skills, resume layout score, and target keyword compliance, you're almost ready for this role.
+                    </p>
+                </div>
+
+                <div class="d-flex flex-column gap-3">
+                    <!-- Recommendation Card 1 -->
+                    <div class="rec-card-small d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="d-block fw-bold text-main profile-small-text">Improve Resume</span>
+                            <span class="text-muted profile-small-text">Increase ATS: +6%</span>
+                        </div>
+                        <a href="{{ url_for('candidate.profile') }}" class="btn btn-sm btn-profile-primary rounded-pill px-3">Improve Now</a>
+                    </div>
+                    
+                    <!-- Recommendation Card 2 -->
+                    <div class="rec-card-small d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="d-block fw-bold text-main profile-small-text">Learn missing skills</span>
+                            <span class="text-muted profile-small-text">Suggested study: 4 Hours</span>
+                        </div>
+                        <a href="{{ url_for('candidate.profile') }}" class="btn btn-sm btn-profile-secondary rounded-pill px-3">Start Learning</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 7: MASTER COACH INTEGRATION -->
+        <div class="col-lg-7">
+            <div class="premium-card h-100 d-flex flex-column">
+                <h4 class="jobmatch-heading"><i data-lucide="brain" class="text-primary me-2" style="width:20px; height:20px; display:inline;"></i> Master Coach Recommendation</h4>
+                
+                <div class="p-4 bg-primary bg-opacity-5 border border-primary border-opacity-15 rounded-4 flex-grow-1 mb-3">
+                    <span class="d-block fw-bold text-primary mb-2">💡 Gemini Coach recommends practicing:</span>
+                    <ul class="list-unstyled d-flex flex-column gap-2 mb-3">
+                        {% for item in results.master_coach_rec %}
+                            <li class="jobmatch-body d-flex align-items-center gap-2 text-main">
+                                <i data-lucide="arrow-right-circle" class="text-primary" style="width:14px; height:14px;"></i>
+                                <span>{{ item }} core concepts</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top border-light-subtle">
+                        <span class="profile-small-text text-muted">Estimated Prep: 30 Minutes</span>
+                    </div>
+                </div>
+
+                <!-- Hidden form posting JD details to /interview/start -->
+                <form method="POST" action="{{ url_for('candidate.start_interview') }}">
+                    <input type="hidden" name="category" value="Job Match Custom Profile">
+                    <input type="hidden" name="difficulty" value="Medium">
+                    <input type="hidden" name="title" value="JD Custom Practice - {% if selected_resume %}{{ selected_resume.degree }}{% else %}Mock Session{% endif %}">
+                    <input type="hidden" name="jd_text" value="{{ jd_text }}">
+                    <button type="submit" class="btn btn-profile-primary w-100 rounded-pill py-2.5">
+                        <i data-lucide="mic" class="me-1 d-inline" style="width:16px;"></i> Start Custom Practice Session
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+    
+    {% else %}
+    <!-- EMPTY STATE -->
+    <div class="premium-card text-center py-5 text-muted animate-fade-in">
+        <div class="mb-3 bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center mx-auto" style="width: 72px; height: 72px;">
+            <i data-lucide="target" style="width:36px; height:36px;"></i>
+        </div>
+        <h5 class="fw-bold text-main mb-2">Compatibility Dashboard Pending</h5>
+        <p class="profile-small-text max-width-md mx-auto mb-4" style="max-width: 480px;">
+            Select your resume version, paste a job description details, and click Analyze Job Match. AI will calculate keyword compliance, score compatibility, and generate improvement sessions.
+        </p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        lucide.createIcons();
+        
+        // Setup initial character count limit
+        const jdTextarea = document.getElementById('jdTextarea');
+        const charCountLabel = document.getElementById('charCountLabel');
+        if (jdTextarea && charCountLabel) {
+            charCountLabel.innerText = `${jdTextarea.value.length.toLocaleString()} Characters`;
+            jdTextarea.addEventListener('input', () => {
+                charCountLabel.innerText = `${jdTextarea.value.length.toLocaleString()} Characters`;
+            });
+        }
+    });
+
+    function syncSelectedResumeLabel(select) {
+        const option = select.options[select.selectedIndex];
+        const labelName = option.getAttribute('data-filename');
+        const scoreVal = option.getAttribute('data-score');
+        
+        const nameLabel = document.getElementById('currentResumeNameLabel');
+        if (nameLabel) nameLabel.innerText = labelName;
+    }
+
+    function runAIAnalysis(event) {
+        event.preventDefault();
+        const btnText = document.getElementById('analyzeBtnText');
+        const spinner = document.getElementById('analyzeBtnSpinner');
+        const loaderSection = document.getElementById('aiLoaderSection');
+        const submitBtn = document.getElementById('analyzeSubmitBtn');
+        
+        submitBtn.disabled = true;
+        btnText.innerText = "Analyzing...";
+        spinner.classList.remove('d-none');
+        
+        // Reveal sequencing overlays
+        loaderSection.classList.remove('d-none');
+        loaderSection.scrollIntoView({ behavior: 'smooth' });
+        
+        const steps = [
+            { id: 'step-read', label: 'Reading Resume' },
+            { id: 'step-extract', label: 'Extracting Keywords' },
+            { id: 'step-compare', label: 'Comparing Skills' },
+            { id: 'step-ats', label: 'Calculating ATS Score' },
+            { id: 'step-suggest', label: 'Generating Suggestions' }
+        ];
+        
+        let currentStepIndex = 0;
+        
+        function runNextStep() {
+            if (currentStepIndex > 0) {
+                const prev = steps[currentStepIndex - 1];
+                const prevEl = document.getElementById(prev.id);
+                if (prevEl) {
+                    prevEl.className = "text-success fw-medium mb-2 d-flex align-items-center gap-2";
+                    prevEl.innerHTML = `<i data-lucide="check-circle" style="width:16px; height:16px; color:#10B981;"></i> ${prev.label} ✓`;
+                }
+            }
+            
+            if (currentStepIndex < steps.length) {
+                const curr = steps[currentStepIndex];
+                const currEl = document.getElementById(curr.id);
+                if (currEl) {
+                    currEl.className = "text-primary fw-bold mb-2 d-flex align-items-center gap-2 animate-pulse";
+                    currEl.innerHTML = `<span class="spinner-border spinner-border-sm"></span> ${curr.label}...`;
+                }
+                currentStepIndex++;
+                lucide.createIcons();
+                setTimeout(runNextStep, 800);
+            } else {
+                // Done - Submit form!
+                document.getElementById('jobMatchForm').submit();
+            }
+        }
+        
+        runNextStep();
+    }
+</script>
+{% endblock %}

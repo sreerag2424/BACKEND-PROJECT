@@ -1,0 +1,1874 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block head %}
+<!-- Cropper.js Styles & Scripts from CDN -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+    /* Profile specific typography & spacings */
+    .profile-title {
+        font-size: 30px !important;
+        font-weight: 700;
+    }
+    .profile-heading {
+        font-size: 22px !important;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+    .profile-label {
+        font-size: 15px !important;
+        font-weight: 500;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+    }
+    .profile-input {
+        font-size: 15px !important;
+        border-radius: 8px;
+    }
+    .profile-small-text {
+        font-size: 13px !important;
+    }
+
+    /* Modern Premium White Card Design (Adapted for light-theme override) */
+    body.light-theme .profile-card {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 16px !important;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03) !important;
+        padding: 24px !important;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    body.light-theme .profile-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04) !important;
+    }
+
+    /* Dark theme styling fallback */
+    body.dark-theme .profile-card {
+        background: var(--bg-glass) !important;
+        border: 1px solid var(--border-glass) !important;
+        border-radius: 16px !important;
+        box-shadow: var(--card-shadow);
+        padding: 24px !important;
+        backdrop-filter: blur(14px);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    body.dark-theme .profile-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(59, 130, 246, 0.3);
+    }
+
+    /* Spacing between modules */
+    .profile-grid-container {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    /* Premium Hover Animation Buttons */
+    .btn-profile-primary {
+        background-color: #3b82f6;
+        color: #ffffff;
+        border: none;
+        transition: all 0.3s ease;
+    }
+    .btn-profile-primary:hover {
+        transform: scale(1.03);
+        box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+        background-color: #2563eb;
+        color: #ffffff;
+    }
+    .btn-profile-secondary {
+        background-color: #ffffff;
+        color: #1f2937;
+        border: 1px solid #d1d5db;
+        transition: all 0.3s ease;
+    }
+    .btn-profile-secondary:hover {
+        transform: scale(1.03);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background-color: #f9fafb;
+    }
+    body.dark-theme .btn-profile-secondary {
+        background-color: rgba(255, 255, 255, 0.05);
+        color: var(--text-main);
+        border-color: var(--border-glass);
+    }
+    body.dark-theme .btn-profile-secondary:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-profile-danger {
+        background-color: #ef4444;
+        color: #ffffff;
+        border: none;
+        transition: all 0.3s ease;
+    }
+    .btn-profile-danger:hover {
+        transform: scale(1.03);
+        box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+        background-color: #dc2626;
+        color: #ffffff;
+    }
+
+    /* Read only inline fields styling */
+    .profile-field:disabled {
+        background: transparent !important;
+        border-color: transparent !important;
+        color: var(--text-main) !important;
+        padding-left: 0;
+        padding-right: 0;
+        resize: none;
+        box-shadow: none !important;
+        font-weight: 600;
+        cursor: default;
+    }
+    body.light-theme .profile-field:disabled {
+        color: #1f2937 !important;
+    }
+
+    /* Skills autocomplete & chips */
+    .skill-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(59, 130, 246, 0.1);
+        color: #3b82f6;
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    .skill-chip i {
+        cursor: pointer;
+        font-size: 12px;
+    }
+    .skill-chip i:hover {
+        color: #ef4444;
+    }
+
+    /* Radial/badge score */
+    .score-badge {
+        font-size: 24px;
+        font-weight: 800;
+        color: #3b82f6;
+        background: rgba(59, 130, 246, 0.1);
+        padding: 12px 18px;
+        border-radius: 12px;
+        display: inline-block;
+    }
+
+    /* Custom Switch style */
+    .form-switch .form-check-input {
+        width: 3em;
+        height: 1.5em;
+    }
+
+    /* Drag & Drop area */
+    .resume-dropzone {
+        border: 2px dashed #3b82f6;
+        background: rgba(59, 130, 246, 0.02);
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .resume-dropzone:hover {
+        background: rgba(59, 130, 246, 0.05);
+        border-color: #2563eb;
+    }
+
+    /* Avatar styling */
+    .avatar-circular {
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+        border: 4px solid #3b82f6;
+        background-color: #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+        font-weight: 700;
+        color: #3b82f6;
+        overflow: hidden;
+        position: relative;
+    }
+    body.dark-theme .avatar-circular {
+        background-color: var(--bg-secondary);
+    }
+    .avatar-circular img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .avatar-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        font-size: 12px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        cursor: pointer;
+    }
+    .avatar-circular:hover .avatar-overlay {
+        opacity: 1;
+    }
+
+    /* Advanced Skills Selector Styles */
+    .category-filter-btn {
+        font-size: 12px !important;
+        padding: 4px 10px !important;
+        border-radius: 20px !important;
+        border: 1px solid var(--border-glass) !important;
+        background: transparent;
+        color: var(--text-muted);
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+    .category-filter-btn:hover {
+        background-color: var(--nav-hover-bg);
+        color: var(--text-main);
+    }
+    .category-filter-btn.active {
+        background-color: var(--nav-active-bg) !important;
+        border-color: var(--nav-active-border) !important;
+        color: var(--nav-active-text) !important;
+    }
+
+    .popular-skill-btn {
+        font-size: 12px !important;
+        padding: 4px 10px !important;
+        border-radius: 6px !important;
+        border: 1px solid var(--border-glass) !important;
+        background: rgba(255, 255, 255, 0.02);
+        color: var(--text-main);
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+    body.light-theme .popular-skill-btn {
+        background: #f8fafc;
+        border-color: #e2e8f0 !important;
+    }
+    .popular-skill-btn:hover {
+        background-color: var(--nav-hover-bg);
+        border-color: var(--nav-active-border) !important;
+    }
+    .popular-skill-btn.added {
+        opacity: 0.4;
+        cursor: not-allowed;
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+    body.dark-theme .popular-skill-btn.added {
+        background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    .skills-autocomplete-dropdown {
+        background-color: var(--nav-dropdown-bg) !important;
+        border: 1px solid var(--nav-dropdown-border) !important;
+        border-radius: 8px !important;
+        margin-top: 4px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
+    }
+    body.dark-theme .skills-autocomplete-dropdown {
+        background-color: #121829 !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Form wrapper that covers everything except photo and settings modals -->
+    <form id="unifiedProfileForm" onsubmit="saveAllProfileChanges(event)">
+        <div class="profile-grid-container">
+            
+            <!-- PROFILE HEADER CARD -->
+            <div class="profile-card">
+                <div class="row align-items-center g-4">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="p-2 bg-primary-subtle text-primary rounded-3">
+                                <i data-lucide="user" class="fs-2"></i>
+                            </div>
+                            <div>
+                                <h1 class="profile-title heading-font mb-1" id="pageTitle">👤 My Profile</h1>
+                                <p class="text-muted mb-0 profile-small-text">Manage your personal information and account.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+                            <button type="button" id="editProfileBtn" class="btn btn-profile-primary rounded-pill px-4" onclick="enableEditMode()">
+                                <i data-lucide="user-cog" class="me-1" style="width:16px;"></i> Edit Profile
+                            </button>
+                            <button type="submit" id="saveChangesBtn" class="btn btn-profile-primary rounded-pill px-4 d-none">
+                                <span class="spinner-border spinner-border-sm d-none" id="saveSpinner"></span> Save Changes
+                            </button>
+                            <button type="button" id="cancelChangesBtn" class="btn btn-profile-secondary rounded-pill px-4 d-none" onclick="disableEditMode(true)">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Profile Completion Bar -->
+                <div class="mt-4 p-3 rounded-4 bg-light bg-opacity-50 border border-light-subtle">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-semibold profile-small-text text-main">Profile Completion</span>
+                        <span class="fw-bold profile-small-text text-primary" id="completionPercentLabel">0%</span>
+                    </div>
+                    <div class="progress rounded-pill bg-dark-subtle mb-2" style="height: 10px;">
+                        <div class="progress-bar bg-gradient rounded-pill" id="completionProgressBar" role="progressbar" style="width: 0%; transition: width 0.6s ease;"></div>
+                    </div>
+                    <p class="profile-small-text text-muted mb-0" id="completionMsgLabel">
+                        Your profile is 0% complete. Complete your profile to improve AI recommendations.
+                    </p>
+                </div>
+            </div>
+
+            <!-- ROW 2: AVATAR (LEFT) & PERSONAL INFORMATION (RIGHT) -->
+            <div class="row g-4">
+                <div class="col-lg-3">
+                    <div class="profile-card text-center h-100 d-flex flex-column justify-content-center align-items-center">
+                        <div class="avatar-circular mx-auto position-relative" id="avatarContainer">
+                            <img id="profileAvatar" src="" alt="Avatar" class="d-none">
+                            <div id="profileInitials">—</div>
+                            <div class="avatar-overlay" onclick="triggerPhotoUpload()">
+                                <i data-lucide="camera" class="mb-1" style="width:20px; height:20px;"></i>
+                                <span>Change Photo</span>
+                            </div>
+                        </div>
+                        <h5 class="fw-bold heading-font mt-3 mb-1" id="avatarNameLabel">—</h5>
+                        <p class="profile-small-text text-primary mb-3" id="avatarRoleLabel">Aspiring Professional</p>
+                        
+                        <div class="d-flex flex-column gap-2 w-100 mt-2">
+                            <button type="button" class="btn btn-sm btn-profile-secondary w-100 rounded-pill" onclick="triggerPhotoUpload()">
+                                <i data-lucide="upload" class="me-1" style="width:14px;"></i> Upload Photo
+                            </button>
+                            <button type="button" id="removePhotoBtn" class="btn btn-sm btn-profile-danger w-100 rounded-pill d-none" onclick="deleteAvatar(event)">
+                                <i data-lucide="trash" class="me-1" style="width:14px;"></i> Remove Photo
+                            </button>
+                        </div>
+                        <input type="file" id="avatarFileInput" accept="image/png, image/jpeg, image/jpg" class="d-none" onchange="loadCropperFile(event)">
+                    </div>
+                </div>
+                
+                <div class="col-lg-9">
+                    <div class="profile-card h-100">
+                        <h4 class="profile-heading"><i data-lucide="user" class="text-primary me-2" style="width:20px;"></i> Personal Information</h4>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="profile-label">First Name</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editFirstName" placeholder="Enter first name" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Last Name</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editLastName" placeholder="Enter last name" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Email</label>
+                                <input type="email" class="form-control glass-input profile-field profile-input" id="editEmail" placeholder="name@example.com" disabled required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Phone Number</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editPhone" placeholder="10 digit number" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Date of Birth</label>
+                                <input type="date" class="form-control glass-input profile-field profile-input" id="editDOB" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Gender</label>
+                                <select class="form-select glass-input profile-field profile-input" id="editGender" disabled>
+                                    <option value="">Select Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                    <option value="Prefer not to say">Prefer not to say</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="profile-label">Country</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editCountry" placeholder="Country" disabled>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="profile-label">State</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editState" placeholder="State" disabled>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="profile-label">City</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editCity" placeholder="City" disabled>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="profile-label">Address</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editAddress" placeholder="Street Address" disabled>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="profile-label">Pincode</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editPincode" placeholder="Postal Code" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Occupation (Current Role)</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editCurrentRole" placeholder="e.g. Software Engineer" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Preferred Job Role</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editPreferredRole" placeholder="e.g. AI Specialist" disabled>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 3: EDUCATION (LEFT) & SOCIAL LINKS (RIGHT) -->
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="profile-card h-100">
+                        <h4 class="profile-heading"><i data-lucide="graduation-cap" class="text-primary me-2" style="width:20px;"></i> Education</h4>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="profile-label">College Name</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editCollege" placeholder="College name" disabled>
+                            </div>
+                            <div class="col-12">
+                                <label class="profile-label">University</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editUniversity" placeholder="University" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Degree</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editDegree" placeholder="e.g. B.Tech" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Branch</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editBranch" placeholder="e.g. Information Technology" disabled>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="profile-label">Current Semester</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editSemester" placeholder="e.g. 7th" disabled>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="profile-label">Graduation Year</label>
+                                <input type="number" class="form-control glass-input profile-field profile-input" id="editGradYear" placeholder="2026" disabled>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="profile-label">CGPA</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="editCGPA" placeholder="e.g. 9.1" disabled>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="profile-card h-100">
+                        <h4 class="profile-heading"><i data-lucide="globe" class="text-primary me-2" style="width:20px;"></i> Social Links</h4>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="profile-label"><i class="fa-brands fa-linkedin text-info me-1"></i> LinkedIn</label>
+                                <input type="url" class="form-control glass-input profile-field profile-input" id="editLinkedin" placeholder="https://linkedin.com/in/..." disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label"><i class="fa-brands fa-github text-main me-1"></i> GitHub</label>
+                                <input type="url" class="form-control glass-input profile-field profile-input" id="editGithub" placeholder="https://github.com/..." disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label"><i data-lucide="globe" class="me-1 text-primary d-inline" style="width:14px;"></i> Portfolio</label>
+                                <input type="url" class="form-control glass-input profile-field profile-input" id="editPortfolio" placeholder="https://..." disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label"><i class="fa-solid fa-code text-warning me-1"></i> LeetCode</label>
+                                <input type="url" class="form-control glass-input profile-field profile-input" id="editLeetcode" placeholder="https://leetcode.com/..." disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label"><i class="fa-solid fa-square-poll-vertical text-success me-1"></i> HackerRank</label>
+                                <input type="url" class="form-control glass-input profile-field profile-input" id="editHackerrank" placeholder="https://hackerrank.com/..." disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label"><i class="fa-solid fa-terminal text-danger me-1"></i> CodeChef</label>
+                                <input type="url" class="form-control glass-input profile-field profile-input" id="editCodechef" placeholder="https://codechef.com/..." disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label"><i class="fa-solid fa-laptop-code text-primary me-1"></i> GeeksforGeeks</label>
+                                <input type="url" class="form-control glass-input profile-field profile-input" id="editGeeksforgeeks" placeholder="https://geeksforgeeks.org/..." disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label"><i class="fa-brands fa-twitter text-info me-1"></i> Twitter</label>
+                                <input type="url" class="form-control glass-input profile-field profile-input" id="editTwitter" placeholder="https://twitter.com/..." disabled>
+                            </div>
+                            <div class="col-12">
+                                <label class="profile-label"><i data-lucide="globe" class="me-1 text-secondary d-inline" style="width:14px;"></i> Personal Website</label>
+                                <input type="url" class="form-control glass-input profile-field profile-input" id="editWebsite" placeholder="https://..." disabled>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 4: SKILLS & LANGUAGES (LEFT) & ABOUT ME (RIGHT) -->
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="profile-card h-100">
+                        <h4 class="profile-heading"><i data-lucide="briefcase" class="text-primary me-2" style="width:20px;"></i> Skills & Languages</h4>
+                        
+                        <!-- Skills editor -->
+                        <div class="mb-4">
+                            <label class="profile-label">Skills (Max 30)</label>
+                            
+                            <!-- Skills Search & Selector Container (Visible only in edit mode) -->
+                            <div id="skillsEditContainer" class="d-none">
+                                
+                                <!-- Popular Skills (Quick Add) -->
+                                <div class="mb-3">
+                                    <span class="profile-small-text text-muted d-block mb-1.5 fw-semibold">Popular Skills (Quick Add)</span>
+                                    <div id="popularSkillsContainer" class="d-flex flex-wrap gap-1.5 mb-3">
+                                        <!-- Popular skills buttons populated by JS -->
+                                    </div>
+                                </div>
+
+                                <!-- Category Filters -->
+                                <div class="mb-3">
+                                    <span class="profile-small-text text-muted d-block mb-1.5 fw-semibold">Filter by Category</span>
+                                    <div id="skillsCategoryFilters" class="d-flex flex-wrap gap-1.5 mb-3">
+                                        <!-- Category buttons populated by JS -->
+                                    </div>
+                                </div>
+
+                                <!-- Search input & Autocomplete dropdown -->
+                                <div class="position-relative mb-3">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-transparent border-end-0 text-muted" style="border-color:#D1D5DB;"><i data-lucide="search" style="width:16px;height:16px;"></i></span>
+                                        <input type="text" class="form-control glass-input profile-input border-start-0 ps-0 mb-0" id="skillsInput" 
+                                               style="height:40px !important;" placeholder="Search skills..." oninput="onSkillsSearchInput(this.value)">
+                                    </div>
+                                    <div class="list-group position-absolute w-100 z-3 shadow-lg skills-autocomplete-dropdown" id="skillsDropdown" style="display:none; max-height: 220px; overflow-y:auto;"></div>
+                                </div>
+
+                            </div>
+
+                            <!-- Active Skills Chips -->
+                            <div class="d-flex flex-wrap gap-2 mt-2" id="skillsChipsContainer">
+                                <!-- active skills chips -->
+                            </div>
+                        </div>
+                        
+                        <!-- Languages editor -->
+                        <div>
+                            <label class="profile-label">Languages Known</label>
+                            <div id="languagesDisplay" class="d-flex flex-wrap gap-2">
+                                <!-- text badges -->
+                            </div>
+                            <div id="languagesEditor" class="d-none mt-2">
+                                <div id="languagesList" class="d-flex flex-column gap-2 mb-2">
+                                    <!-- rows populated by JS -->
+                                </div>
+                                <button type="button" class="btn btn-sm btn-profile-secondary rounded-pill" onclick="addLanguageRow()">
+                                    <i data-lucide="plus" class="me-1" style="width:14px;"></i> Add Language
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="profile-card h-100">
+                        <h4 class="profile-heading"><i data-lucide="user" class="text-primary me-2" style="width:20px;"></i> About Me</h4>
+                        <div class="h-100 d-flex flex-column">
+                            <textarea class="form-control glass-input profile-field h-100" id="editAbout" rows="6" 
+                                      placeholder="Write a short introduction about yourself. Mention your interests, goals, strengths and career aspirations." disabled></textarea>
+                            <div class="text-end text-muted profile-small-text mt-1 d-none" id="aboutWordCount">
+                                <span id="aboutCount">0</span>/500 characters
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 5: RESUME SECTION (LEFT) & CAREER PREFERENCES (RIGHT) -->
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="profile-card h-100">
+                        <h4 class="profile-heading"><i data-lucide="file-text" class="text-primary me-2" style="width:20px;"></i> Resume</h4>
+                        <div class="p-3 rounded-4 border bg-glass border-secondary mb-3">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="fw-semibold text-main d-block profile-small-text">Current Resume</span>
+                                <span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1 profile-small-text" id="resumeStatusBadge">Ready</span>
+                            </div>
+                            <h5 class="fw-bold heading-font mb-1 text-gradient" id="resumeFileNameLabel">No Resume Uploaded</h5>
+                            
+                            <div class="row align-items-center mt-3 g-3">
+                                <div class="col-sm-6 text-center text-sm-start">
+                                    <span class="text-muted profile-small-text d-block">ATS Score</span>
+                                    <div class="score-badge mt-1" id="resumeScoreLabel">0%</div>
+                                </div>
+                                <div class="col-sm-6 text-center text-sm-start">
+                                    <span class="text-muted profile-small-text d-block">AI Readiness</span>
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1.5 mt-2 d-inline-block profile-small-text" id="aiReadinessLabel">Gaps Found</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" id="uploadResumeBtn" class="btn btn-sm btn-profile-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#uploadResumeModal">
+                                <i data-lucide="upload" class="me-1 d-inline" style="width:14px;"></i> Upload Resume
+                            </button>
+                            <button type="button" id="replaceResumeBtn" class="btn btn-sm btn-profile-secondary rounded-pill px-3 d-none" data-bs-toggle="modal" data-bs-target="#uploadResumeModal">
+                                <i data-lucide="refresh-cw" class="me-1 d-inline" style="width:14px;"></i> Replace
+                            </button>
+                            <a href="#" id="downloadResumeBtn" class="btn btn-sm btn-profile-secondary rounded-pill px-3 d-none">
+                                <i data-lucide="download" class="me-1 d-inline" style="width:14px;"></i> Download
+                            </a>
+                            <button type="button" id="deleteResumeBtn" class="btn btn-sm btn-profile-danger rounded-pill px-3 d-none" onclick="deleteResume()">
+                                <i data-lucide="trash" class="me-1 d-inline" style="width:14px;"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="profile-card h-100">
+                        <h4 class="profile-heading"><i data-lucide="briefcase" class="text-primary me-2" style="width:20px;"></i> Career Preferences</h4>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="profile-label">Preferred Job Role</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="prefRole" placeholder="e.g. Data Scientist" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Preferred Location</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="prefLocation" placeholder="e.g. Remote / New York" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Expected Salary</label>
+                                <input type="text" class="form-control glass-input profile-field profile-input" id="prefSalary" placeholder="e.g. $100,000 / Year" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Experience Level</label>
+                                <select class="form-select glass-input profile-field profile-input" id="prefExperience" disabled>
+                                    <option value="">Select Experience</option>
+                                    <option value="Junior">Junior (0-2 years)</option>
+                                    <option value="Mid">Mid (2-5 years)</option>
+                                    <option value="Senior">Senior (5+ years)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Work Type Preference</label>
+                                <select class="form-select glass-input profile-field profile-input" id="prefWorkType" disabled>
+                                    <option value="">Select Work Type</option>
+                                    <option value="Remote">Remote</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                    <option value="Office">Office</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Job Status</label>
+                                <select class="form-select glass-input profile-field profile-input" id="prefJobStatus" disabled>
+                                    <option value="">Select Job Status</option>
+                                    <option value="Actively Looking">Actively Looking</option>
+                                    <option value="Open to Offers">Open to Offers</option>
+                                    <option value="Not Looking">Not Looking</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 6: ACCOUNT SETTINGS CARD -->
+            <div id="account-settings" class="profile-card">
+                <h4 class="profile-heading"><i data-lucide="settings" class="text-primary me-2" style="width:20px;"></i> Account Settings</h4>
+                <div class="row g-4 align-items-start">
+                    
+                    <!-- Security Settings -->
+                    <div class="col-md-6 border-end border-light-subtle pe-md-4">
+                        <h5 class="fw-bold heading-font fs-6 mb-3"><i data-lucide="shield" class="text-primary me-1 d-inline" style="width:16px;"></i> Security & Password</h5>
+                        
+                        <!-- Verify Email display status -->
+                        <div class="mb-4 p-3 bg-glass border border-secondary rounded d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="profile-small-text d-block text-main fw-semibold">Email Verification</span>
+                                <span class="profile-small-text text-muted">Verification secures your credentials.</span>
+                            </div>
+                            <span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1 profile-small-text">Verified</span>
+                        </div>
+                        
+                        <!-- Change Password form -->
+                        <button type="button" class="btn btn-outline-primary rounded-pill px-4 mb-3" data-bs-toggle="collapse" data-bs-target="#changePasswordCollapse">
+                            <i data-lucide="lock" class="me-1 d-inline" style="width:14px;"></i> Change Password
+                        </button>
+                        
+                        <div class="collapse" id="changePasswordCollapse">
+                            <form id="changePasswordForm" class="row g-2 mt-2" onsubmit="submitPasswordChange(event)">
+                                <div class="col-12">
+                                    <input type="password" class="form-control glass-input profile-input" id="oldPassword" placeholder="Current Password">
+                                </div>
+                                <div class="col-12">
+                                    <input type="password" class="form-control glass-input profile-input" id="newPassword" placeholder="New Password">
+                                </div>
+                                <div class="col-12">
+                                    <input type="password" class="form-control glass-input profile-input" id="confirmNewPassword" placeholder="Confirm New Password">
+                                </div>
+                                <div class="col-12 mt-2">
+                                    <button type="submit" class="btn btn-primary rounded-pill btn-sm px-4">Update Password</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <!-- Advanced settings / Danger zone -->
+                    <div class="col-md-6 ps-md-4">
+                        <h5 class="fw-bold heading-font fs-6 text-danger mb-3"><i data-lucide="shield-alert" class="text-danger me-1 d-inline" style="width:16px;"></i> Advanced Actions</h5>
+                        
+                        <div class="p-3 bg-danger bg-opacity-5 border border-danger border-opacity-20 rounded-4">
+                            <h6 class="fw-bold text-danger fs-7">Delete Account</h6>
+                            <p class="profile-small-text text-muted mb-3">
+                                Permanently delete your mock history, profiles, resumes and recommendations.
+                            </p>
+                            <button type="button" class="btn btn-danger btn-sm rounded-pill px-4" onclick="triggerAccountDeletion()">
+                                Delete Account
+                            </button>
+                        </div>
+                        
+                        <div class="mt-3 p-3 bg-glass border border-secondary rounded-4 d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="profile-small-text d-block text-main fw-semibold">Logout All Devices</span>
+                                <span class="profile-small-text text-muted">Terminate all active web coach sessions.</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-profile-secondary rounded-pill px-3" onclick="showToast('Logged out of other devices successfully.')">
+                                Logout All
+                            </button>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+        </div>
+    </form>
+</div>
+
+<!-- Modal 1: Image Cropping Modal -->
+<div class="modal fade" id="cropperModal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-md">
+        <div class="modal-content glass-card border border-1 p-0 overflow-hidden">
+            <div class="modal-header bg-glass px-4 border-0">
+                <h5 class="modal-title fw-bold heading-font"><i data-lucide="crop" class="me-2 text-primary d-inline" style="width:20px;"></i> Crop Profile Image</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="resetCropper()"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <div class="img-container mb-3" style="max-height: 350px; background: rgba(0,0,0,0.2);">
+                    <img id="cropperImageSrc" src="" style="max-width: 100%;">
+                </div>
+                <div class="d-flex justify-content-center gap-2">
+                    <button class="btn btn-outline-secondary btn-sm" onclick="rotateImage(-90)" title="Rotate Left"><i class="fa-solid fa-rotate-left"></i></button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="rotateImage(90)" title="Rotate Right"><i class="fa-solid fa-rotate-right"></i></button>
+                </div>
+            </div>
+            <div class="modal-footer bg-glass border-0 px-4">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal" onclick="resetCropper()">Cancel</button>
+                <button type="button" class="btn btn-gradient rounded-pill px-4" onclick="uploadCroppedImage()">Apply & Upload</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 2: Upload Resume Modal -->
+<div class="modal fade" id="uploadResumeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border border-1">
+            <div class="modal-header border-0 px-4 pt-4">
+                <h5 class="modal-title fw-bold heading-font"><i data-lucide="file-up" class="text-primary me-2 d-inline" style="width:20px;"></i> Upload Resume</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div id="dropzone" class="p-5 resume-dropzone text-center mb-3 bg-glass"
+                     ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)" onclick="triggerResumeSelect()">
+                    <i data-lucide="cloud-lightning" class="text-primary mb-3" style="width:48px; height:48px; margin:auto;"></i>
+                    <h6 class="fw-bold text-main">Drag & Drop Resume File</h6>
+                    <p class="text-muted profile-small-text mb-0">PDF, DOCX, or TXT formats (Max size 10MB)</p>
+                    <input type="file" id="resumeFileInput" class="d-none" accept=".pdf,.docx,.txt" onchange="uploadSelectedResume(event)">
+                </div>
+                <div id="uploadProgress" class="progress rounded-pill bg-dark-subtle d-none" style="height: 6px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-gradient rounded-pill" style="width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Global Skills Autocomplete Data -->
+<script>
+    const ALL_SKILLS = {{ skills|map(attribute='name')|list|tojson }};
+    const LANGUAGES_OPTIONS = ["English", "Hindi", "Malayalam", "Tamil", "Kannada", "Telugu", "Spanish", "French", "German", "Japanese"];
+    const PROFICIENCY_OPTIONS = ["Beginner", "Intermediate", "Advanced", "Native"];
+    
+    let activeSkills = [];
+    let activeLanguages = []; // Array of {name: '...', level: '...'}
+    let cropper = null;
+    let fallbackProfileData = null; // Store copy to rollback changes if canceled
+    
+    document.addEventListener("DOMContentLoaded", () => {
+        loadProfileData();
+        // Dynamic character counter for About text area
+        const aboutText = document.getElementById('editAbout');
+        aboutText.addEventListener('input', () => {
+            document.getElementById('aboutCount').innerText = aboutText.value.length;
+            if (aboutText.value.length > 500) {
+                aboutText.value = aboutText.value.slice(0, 500);
+                document.getElementById('aboutCount').innerText = 500;
+            }
+        });
+
+        // Sync Preferred Job Role fields
+        const prefRoleEl = document.getElementById('prefRole');
+        const editPreferredRoleEl = document.getElementById('editPreferredRole');
+        if (prefRoleEl && editPreferredRoleEl) {
+            prefRoleEl.addEventListener('input', function() {
+                editPreferredRoleEl.value = this.value;
+            });
+            editPreferredRoleEl.addEventListener('input', function() {
+                prefRoleEl.value = this.value;
+            });
+        }
+    });
+
+    function showToast(message, type = 'success') {
+        const alertHtml = `
+            <div class="alert alert-${type} alert-dismissible fade show glass-card border-${type} position-fixed bottom-0 end-0 m-4 z-3 animate-fade-in" role="alert" style="max-width: 350px;">
+                <div class="d-flex align-items-center">
+                    <i class="fa-solid ${type === 'success' ? 'fa-circle-check text-success' : 'fa-circle-exclamation text-danger'} fs-5 me-2"></i>
+                    <div class="fs-7">${message}</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', alertHtml);
+        setTimeout(() => {
+            const alertEl = document.querySelector('.alert.show');
+            if (alertEl) {
+                const bsAlert = new bootstrap.Alert(alertEl);
+                bsAlert.close();
+            }
+        }, 4000);
+    }
+
+    async function loadProfileData() {
+        try {
+            const res = await fetch('/api/profile');
+            const p = await res.json();
+            fallbackProfileData = p; // cache copy
+            
+            // Sync initials & photo
+            const profileAvatar = document.getElementById('profileAvatar');
+            const profileInitials = document.getElementById('profileInitials');
+            const removePhotoBtn = document.getElementById('removePhotoBtn');
+            
+            if (p.profileImage) {
+                profileAvatar.src = p.profileImage;
+                profileAvatar.classList.remove('d-none');
+                profileInitials.classList.add('d-none');
+                if (removePhotoBtn) removePhotoBtn.classList.remove('d-none');
+            } else {
+                profileAvatar.classList.add('d-none');
+                profileInitials.classList.remove('d-none');
+                if (removePhotoBtn) removePhotoBtn.classList.add('d-none');
+                
+                updateInitialsLabel(p.firstName, p.lastName, p.name);
+            }
+            
+            // Labels
+            document.getElementById('avatarNameLabel').innerText = `${p.firstName} ${p.lastName}`.trim() ? `${p.firstName} ${p.lastName}` : p.name;
+            document.getElementById('avatarRoleLabel').innerText = p.currentRole || 'Aspiring Professional';
+            
+            // Completion Metrics
+            document.getElementById('completionPercentLabel').innerText = `${p.profileCompletion}%`;
+            document.getElementById('completionProgressBar').style.width = `${p.profileCompletion}%`;
+            
+            // Personal fields
+            document.getElementById('editFirstName').value = p.firstName;
+            document.getElementById('editLastName').value = p.lastName;
+            document.getElementById('editEmail').value = p.email;
+            document.getElementById('editPhone').value = p.phone;
+            document.getElementById('editDOB').value = p.dob;
+            document.getElementById('editGender').value = p.gender;
+            document.getElementById('editCountry').value = p.country;
+            document.getElementById('editState').value = p.state;
+            document.getElementById('editCity').value = p.city;
+            document.getElementById('editAddress').value = p.address;
+            document.getElementById('editPincode').value = p.pincode;
+            document.getElementById('editCurrentRole').value = p.currentRole;
+            document.getElementById('editPreferredRole').value = p.preferredRole;
+            
+            // Education
+            document.getElementById('editCollege').value = p.college;
+            document.getElementById('editUniversity').value = p.university;
+            document.getElementById('editDegree').value = p.degree;
+            document.getElementById('editBranch').value = p.branch;
+            document.getElementById('editSemester').value = p.semester;
+            document.getElementById('editGradYear').value = p.graduationYear;
+            document.getElementById('editCGPA').value = p.cgpa;
+            
+            // Social handles
+            document.getElementById('editLinkedin').value = p.linkedin;
+            document.getElementById('editGithub').value = p.github;
+            document.getElementById('editPortfolio').value = p.portfolio;
+            document.getElementById('editLeetcode').value = p.leetcode;
+            document.getElementById('editHackerrank').value = p.hackerrank;
+            document.getElementById('editCodechef').value = p.codechef;
+            document.getElementById('editGeeksforgeeks').value = p.geeksforgeeks;
+            document.getElementById('editTwitter').value = p.twitter;
+            document.getElementById('editWebsite').value = p.website;
+            
+            // Career Preferences
+            document.getElementById('prefRole').value = p.preferredRole || p.preferredRole;
+            document.getElementById('prefLocation').value = p.preferredLocation;
+            document.getElementById('prefSalary').value = p.expectedSalary;
+            document.getElementById('prefExperience').value = p.experience;
+            document.getElementById('prefWorkType').value = p.workPreference;
+            document.getElementById('prefJobStatus').value = p.jobStatus;
+            
+            // About Me
+            document.getElementById('editAbout').value = p.about || p.bio || '';
+            document.getElementById('aboutCount').innerText = (p.about || p.bio || '').length;
+            
+            // Skills
+            activeSkills = p.skills;
+            renderSkillsDisplayOnly();
+            
+            // Languages
+            activeLanguages = Array.isArray(p.languages) ? p.languages : [];
+            renderLanguagesDisplayOnly();
+            
+            // Resume Section Sync
+            const replaceResumeBtn = document.getElementById('replaceResumeBtn');
+            const uploadResumeBtn = document.getElementById('uploadResumeBtn');
+            const downloadResumeBtn = document.getElementById('downloadResumeBtn');
+            const deleteResumeBtn = document.getElementById('deleteResumeBtn');
+            
+            if (p.resumeUrl) {
+                document.getElementById('resumeFileNameLabel').innerText = p.resumeFileName;
+                document.getElementById('resumeStatusBadge').className = "badge bg-success-subtle text-success rounded-pill px-2.5 py-1 profile-small-text";
+                document.getElementById('resumeStatusBadge').innerText = "Audit Ready";
+                
+                // Fetch stats from active resume detail
+                const resumeId = p.resumeUrl.split('/').pop();
+                document.getElementById('downloadResumeBtn').href = `/resume/${resumeId}/download_raw`;
+                
+                // Show replace, download, delete
+                replaceResumeBtn.classList.remove('d-none');
+                downloadResumeBtn.classList.remove('d-none');
+                deleteResumeBtn.classList.remove('d-none');
+                uploadResumeBtn.classList.add('d-none');
+                
+                // Update score & readiness placeholder (fetch raw stats)
+                document.getElementById('resumeScoreLabel').innerText = `${p.profileCompletion}%`;
+                document.getElementById('aiReadinessLabel').className = p.profileCompletion >= 80 ? "badge bg-success-subtle text-success rounded-pill px-3 py-1.5 mt-2 d-inline-block profile-small-text" : "badge bg-warning-subtle text-warning rounded-pill px-3 py-1.5 mt-2 d-inline-block profile-small-text";
+                document.getElementById('aiReadinessLabel').innerText = p.profileCompletion >= 80 ? "Premium Fit" : "Gaps Audit Ready";
+            } else {
+                document.getElementById('resumeFileNameLabel').innerText = "No Resume Uploaded";
+                document.getElementById('resumeStatusBadge').className = "badge bg-danger-subtle text-danger rounded-pill px-2.5 py-1 profile-small-text";
+                document.getElementById('resumeStatusBadge').innerText = "Missing";
+                
+                replaceResumeBtn.classList.add('d-none');
+                downloadResumeBtn.classList.add('d-none');
+                deleteResumeBtn.classList.add('d-none');
+                uploadResumeBtn.classList.remove('d-none');
+                
+                document.getElementById('resumeScoreLabel').innerText = "0%";
+                document.getElementById('aiReadinessLabel').className = "badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1.5 mt-2 d-inline-block profile-small-text";
+                document.getElementById('aiReadinessLabel').innerText = "Pending Upload";
+            }
+            
+            // Refresh Lucide Icons
+            lucide.createIcons();
+        } catch (e) {
+            console.error("Failed to load profile data", e);
+        }
+    }
+
+    function updateInitialsLabel(firstName, lastName, name) {
+        let initials = "";
+        if (firstName && lastName) {
+            initials = (firstName.charAt(0) + lastName.charAt(0)).toUpperCase();
+        } else if (firstName) {
+            initials = firstName.slice(0, 2).toUpperCase();
+        } else if (lastName) {
+            initials = lastName.slice(0, 2).toUpperCase();
+        } else if (name) {
+            initials = name.slice(0, 2).toUpperCase();
+        } else {
+            initials = "👤";
+        }
+        document.getElementById('profileInitials').innerText = initials;
+    }
+
+    /* Skills display handlers */
+    function renderSkillsDisplayOnly() {
+        const c = document.getElementById('skillsChipsContainer');
+        c.innerHTML = '';
+        if (activeSkills.length === 0) {
+            c.innerHTML = '<span class="text-muted profile-small-text">No technical skills added yet.</span>';
+            return;
+        }
+        activeSkills.forEach(s => {
+            const chip = document.createElement('span');
+            chip.className = 'skill-chip';
+            chip.innerHTML = `${s}`;
+            c.appendChild(chip);
+        });
+    }
+
+    function renderSkillsEditMode() {
+        const c = document.getElementById('skillsChipsContainer');
+        c.innerHTML = '';
+        activeSkills.forEach(s => {
+            const chip = document.createElement('span');
+            chip.className = 'skill-chip';
+            chip.innerHTML = `${s} <i class="fa-solid fa-xmark text-danger ms-1" style="cursor:pointer;" onclick="removeSkill('${s}')"></i>`;
+            c.appendChild(chip);
+        });
+    }
+
+    /* Standardized predefined skills array (230+) */
+    const PREDEFINED_SKILLS = [
+        // Programming Languages (20)
+        { name: "Java", category: "Programming" },
+        { name: "Python", category: "Programming" },
+        { name: "JavaScript", category: "Programming" },
+        { name: "TypeScript", category: "Programming" },
+        { name: "C", category: "Programming" },
+        { name: "C++", category: "Programming" },
+        { name: "C#", category: "Programming" },
+        { name: "PHP", category: "Programming" },
+        { name: "Go", category: "Programming" },
+        { name: "Rust", category: "Programming" },
+        { name: "Kotlin", category: "Programming" },
+        { name: "Swift", category: "Programming" },
+        { name: "Dart", category: "Programming" },
+        { name: "R", category: "Programming" },
+        { name: "SQL", category: "Programming" },
+        { name: "Scala", category: "Programming" },
+        { name: "Perl", category: "Programming" },
+        { name: "Julia", category: "Programming" },
+        { name: "Haskell", category: "Programming" },
+        { name: "Ruby", category: "Programming" },
+        
+        // Frontend Development (20)
+        { name: "HTML5", category: "Frontend" },
+        { name: "CSS3", category: "Frontend" },
+        { name: "Bootstrap", category: "Frontend" },
+        { name: "Tailwind CSS", category: "Frontend" },
+        { name: "React.js", category: "Frontend" },
+        { name: "Next.js", category: "Frontend" },
+        { name: "Angular", category: "Frontend" },
+        { name: "Vue.js", category: "Frontend" },
+        { name: "Svelte", category: "Frontend" },
+        { name: "Redux", category: "Frontend" },
+        { name: "jQuery", category: "Frontend" },
+        { name: "Material UI", category: "Frontend" },
+        { name: "Webpack", category: "Frontend" },
+        { name: "Babel", category: "Frontend" },
+        { name: "Sass", category: "Frontend" },
+        { name: "Less", category: "Frontend" },
+        { name: "Web Components", category: "Frontend" },
+        { name: "NPM", category: "Frontend" },
+        { name: "Yarn", category: "Frontend" },
+        { name: "Vite", category: "Frontend" },
+        
+        // Backend Development (20)
+        { name: "Node.js", category: "Backend" },
+        { name: "Express.js", category: "Backend" },
+        { name: "Django", category: "Backend" },
+        { name: "Flask", category: "Backend" },
+        { name: "Spring Boot", category: "Backend" },
+        { name: "Laravel", category: "Backend" },
+        { name: "ASP.NET", category: "Backend" },
+        { name: "FastAPI", category: "Backend" },
+        { name: "NestJS", category: "Backend" },
+        { name: "REST API", category: "Backend" },
+        { name: "GraphQL", category: "Backend" },
+        { name: "Microservices", category: "Backend" },
+        { name: "Koa", category: "Backend" },
+        { name: "Hapi", category: "Backend" },
+        { name: "Gin", category: "Backend" },
+        { name: "Rails", category: "Backend" },
+        { name: "Phoenix", category: "Backend" },
+        { name: "Actix", category: "Backend" },
+        { name: "WebSockets", category: "Backend" },
+        { name: "gRPC", category: "Backend" },
+        
+        // Mobile Development (10)
+        { name: "Flutter", category: "Programming" },
+        { name: "React Native", category: "Frontend" },
+        { name: "Android Development", category: "Programming" },
+        { name: "iOS Development", category: "Programming" },
+        { name: "Xamarin", category: "Programming" },
+        { name: "Ionic", category: "Frontend" },
+        { name: "SwiftUI", category: "Programming" },
+        { name: "Objective-C", category: "Programming" },
+        { name: "Kotlin Multiplatform", category: "Programming" },
+        { name: "PhoneGap", category: "Frontend" },
+        
+        // Database (15)
+        { name: "MySQL", category: "Database" },
+        { name: "PostgreSQL", category: "Database" },
+        { name: "MongoDB", category: "Database" },
+        { name: "SQLite", category: "Database" },
+        { name: "Firebase", category: "Database" },
+        { name: "Redis", category: "Database" },
+        { name: "Oracle", category: "Database" },
+        { name: "SQL Server", category: "Database" },
+        { name: "MariaDB", category: "Database" },
+        { name: "Cassandra", category: "Database" },
+        { name: "DynamoDB", category: "Database" },
+        { name: "CouchDB", category: "Database" },
+        { name: "Neo4j", category: "Database" },
+        { name: "InfluxDB", category: "Database" },
+        { name: "H2 Database", category: "Database" },
+        
+        // AI / Machine Learning (25)
+        { name: "Artificial Intelligence", category: "AI" },
+        { name: "Machine Learning", category: "AI" },
+        { name: "Deep Learning", category: "AI" },
+        { name: "Neural Networks", category: "AI" },
+        { name: "Computer Vision", category: "AI" },
+        { name: "Natural Language Processing", category: "AI" },
+        { name: "Generative AI", category: "AI" },
+        { name: "Prompt Engineering", category: "AI" },
+        { name: "LLMs", category: "AI" },
+        { name: "LangChain", category: "AI" },
+        { name: "RAG", category: "AI" },
+        { name: "TensorFlow", category: "AI" },
+        { name: "PyTorch", category: "AI" },
+        { name: "Scikit-learn", category: "AI" },
+        { name: "OpenCV", category: "AI" },
+        { name: "Pandas", category: "AI" },
+        { name: "NumPy", category: "AI" },
+        { name: "Matplotlib", category: "AI" },
+        { name: "Data Analysis", category: "AI" },
+        { name: "Data Visualization", category: "AI" },
+        { name: "MLOps", category: "AI" },
+        { name: "Keras", category: "AI" },
+        { name: "Hugging Face", category: "AI" },
+        { name: "NLTK", category: "AI" },
+        { name: "XGBoost", category: "AI" },
+        
+        // Cloud Computing (12)
+        { name: "AWS", category: "Cloud" },
+        { name: "Microsoft Azure", category: "Cloud" },
+        { name: "Google Cloud Platform", category: "Cloud" },
+        { name: "DigitalOcean", category: "Cloud" },
+        { name: "Heroku", category: "Cloud" },
+        { name: "Firebase Hosting", category: "Cloud" },
+        { name: "Cloud Computing", category: "Cloud" },
+        { name: "Cloudflare", category: "Cloud" },
+        { name: "Azure DevOps", category: "Cloud" },
+        { name: "AWS Lambda", category: "Cloud" },
+        { name: "Serverless Framework", category: "Cloud" },
+        { name: "OpenStack", category: "Cloud" },
+        
+        // DevOps (20)
+        { name: "Git", category: "DevOps" },
+        { name: "GitHub", category: "DevOps" },
+        { name: "GitLab", category: "DevOps" },
+        { name: "Docker", category: "DevOps" },
+        { name: "Kubernetes", category: "DevOps" },
+        { name: "Jenkins", category: "DevOps" },
+        { name: "CI/CD", category: "DevOps" },
+        { name: "Linux", category: "DevOps" },
+        { name: "Bash", category: "DevOps" },
+        { name: "Shell Scripting", category: "DevOps" },
+        { name: "Terraform", category: "DevOps" },
+        { name: "Nginx", category: "DevOps" },
+        { name: "Ansible", category: "DevOps" },
+        { name: "Puppet", category: "DevOps" },
+        { name: "Chef", category: "DevOps" },
+        { name: "Prometheus", category: "DevOps" },
+        { name: "Grafana", category: "DevOps" },
+        { name: "ELK Stack", category: "DevOps" },
+        { name: "Splunk", category: "DevOps" },
+        { name: "Vagrant", category: "DevOps" },
+        
+        // Cybersecurity (15)
+        { name: "Ethical Hacking", category: "Management" },
+        { name: "Penetration Testing", category: "Management" },
+        { name: "Network Security", category: "Networking" },
+        { name: "Cryptography", category: "Networking" },
+        { name: "Kali Linux", category: "DevOps" },
+        { name: "OWASP", category: "Management" },
+        { name: "Burp Suite", category: "Testing" },
+        { name: "Wireshark", category: "Networking" },
+        { name: "Vulnerability Assessment", category: "Testing" },
+        { name: "Identity Access Management", category: "Database" },
+        { name: "Incident Response", category: "Management" },
+        { name: "Firewall", category: "Networking" },
+        { name: "VPN", category: "Networking" },
+        { name: "Security Auditing", category: "Management" },
+        { name: "Threat Intelligence", category: "AI" },
+        
+        // Networking (15)
+        { name: "TCP/IP", category: "Networking" },
+        { name: "DNS", category: "Networking" },
+        { name: "DHCP", category: "Networking" },
+        { name: "Routing", category: "Networking" },
+        { name: "Switching", category: "Networking" },
+        { name: "HTTP", category: "Networking" },
+        { name: "HTTPS", category: "Networking" },
+        { name: "Cisco Networking", category: "Networking" },
+        { name: "SSH", category: "Networking" },
+        { name: "FTP", category: "Networking" },
+        { name: "SFTP", category: "Networking" },
+        { name: "SMTP", category: "Networking" },
+        { name: "IMAP", category: "Networking" },
+        { name: "Active Directory", category: "Database" },
+        { name: "Load Balancing", category: "Networking" },
+        
+        // Data Science (10)
+        { name: "Power BI", category: "Design" },
+        { name: "Tableau", category: "Design" },
+        { name: "Excel", category: "Management" },
+        { name: "Statistics", category: "Management" },
+        { name: "Business Intelligence", category: "Management" },
+        { name: "Data Mining", category: "AI" },
+        { name: "Predictive Analytics", category: "AI" },
+        { name: "SAS", category: "Programming" },
+        { name: "PySpark", category: "Backend" },
+        { name: "Big Data", category: "Database" },
+        
+        // Testing (10)
+        { name: "Manual Testing", category: "Testing" },
+        { name: "Automation Testing", category: "Testing" },
+        { name: "Selenium", category: "Testing" },
+        { name: "JUnit", category: "Testing" },
+        { name: "Postman", category: "Testing" },
+        { name: "Cypress", category: "Testing" },
+        { name: "API Testing", category: "Testing" },
+        { name: "Performance Testing", category: "Testing" },
+        { name: "LoadRunner", category: "Testing" },
+        { name: "JMeter", category: "Testing" },
+        
+        // UI / UX Design (12)
+        { name: "Figma", category: "Design" },
+        { name: "Adobe XD", category: "Design" },
+        { name: "Canva", category: "Design" },
+        { name: "Photoshop", category: "Design" },
+        { name: "Illustrator", category: "Design" },
+        { name: "UI Design", category: "Design" },
+        { name: "UX Design", category: "Design" },
+        { name: "Wireframing", category: "Design" },
+        { name: "Prototyping", category: "Design" },
+        { name: "User Research", category: "Design" },
+        { name: "Figma Design System", category: "Design" },
+        { name: "Interaction Design", category: "Design" },
+        
+        // Project Management (10)
+        { name: "Agile", category: "Management" },
+        { name: "Scrum", category: "Management" },
+        { name: "Kanban", category: "Management" },
+        { name: "Project Management", category: "Management" },
+        { name: "Product Management", category: "Management" },
+        { name: "Business Analysis", category: "Management" },
+        { name: "Jira", category: "Management" },
+        { name: "Trello", category: "Management" },
+        { name: "Asana", category: "Management" },
+        { name: "Product Roadmap", category: "Management" },
+        
+        // Soft Skills (20)
+        { name: "Communication", category: "Soft Skills" },
+        { name: "Leadership", category: "Soft Skills" },
+        { name: "Teamwork", category: "Soft Skills" },
+        { name: "Problem Solving", category: "Soft Skills" },
+        { name: "Critical Thinking", category: "Soft Skills" },
+        { name: "Decision Making", category: "Soft Skills" },
+        { name: "Adaptability", category: "Soft Skills" },
+        { name: "Time Management", category: "Soft Skills" },
+        { name: "Presentation Skills", category: "Soft Skills" },
+        { name: "Creativity", category: "Soft Skills" },
+        { name: "Negotiation", category: "Soft Skills" },
+        { name: "Public Speaking", category: "Soft Skills" },
+        { name: "Analytical Thinking", category: "Soft Skills" },
+        { name: "Attention to Detail", category: "Soft Skills" },
+        { name: "Collaboration", category: "Soft Skills" },
+        { name: "Customer Service", category: "Soft Skills" },
+        { name: "Emotional Intelligence", category: "Soft Skills" },
+        { name: "Conflict Resolution", category: "Soft Skills" },
+        { name: "Active Listening", category: "Soft Skills" },
+        { name: "Resilience", category: "Soft Skills" },
+        
+        // Aptitude (10)
+        { name: "Quantitative Aptitude", category: "Soft Skills" },
+        { name: "Logical Reasoning", category: "Soft Skills" },
+        { name: "Verbal Ability", category: "Soft Skills" },
+        { name: "Data Interpretation", category: "Soft Skills" },
+        { name: "Analytical Reasoning", category: "Soft Skills" },
+        { name: "Non-Verbal Reasoning", category: "Soft Skills" },
+        { name: "Puzzles", category: "Soft Skills" },
+        { name: "Critical Reasoning", category: "Soft Skills" },
+        { name: "Mathematical Reasoning", category: "Soft Skills" },
+        { name: "Problem Solving Aptitude", category: "Soft Skills" }
+    ];
+
+    const POPULAR_SKILLS = [
+        "Python", "Java", "JavaScript", "React", "Node.js", "HTML", "CSS", "SQL", "Git", "GitHub", "Docker", "AWS",
+        "Machine Learning", "Artificial Intelligence", "Data Structures", "Algorithms", "REST API", "MongoDB", "MySQL", "Linux",
+        "Communication", "Problem Solving", "Leadership", "Teamwork", "Quantitative Aptitude", "Logical Reasoning"
+    ];
+
+    let selectedCategoryFilter = "All";
+
+    function renderCategoryFilters() {
+        const container = document.getElementById('skillsCategoryFilters');
+        if (!container) return;
+        
+        const categories = [
+            "All", "Programming", "AI", "Frontend", "Backend", "Database", "Cloud", 
+            "DevOps", "Networking", "Testing", "Soft Skills", "Design", "Management"
+        ];
+        
+        container.innerHTML = '';
+        categories.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `category-filter-btn ${cat === selectedCategoryFilter ? 'active' : ''}`;
+            btn.innerText = cat;
+            btn.onclick = () => {
+                selectedCategoryFilter = cat;
+                renderCategoryFilters();
+                const query = document.getElementById('skillsInput').value;
+                onSkillsSearchInput(query);
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function updatePopularSkillsStatus() {
+        const container = document.getElementById('popularSkillsContainer');
+        if (!container) return;
+        
+        container.innerHTML = '';
+        POPULAR_SKILLS.forEach(skillName => {
+            const isAlreadyAdded = activeSkills.some(s => s.toLowerCase() === skillName.toLowerCase());
+            
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `popular-skill-btn ${isAlreadyAdded ? 'added' : ''}`;
+            btn.innerText = skillName;
+            btn.disabled = isAlreadyAdded;
+            btn.onclick = () => {
+                if (!isAlreadyAdded) {
+                    addSkill(skillName);
+                }
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function onSkillsSearchInput(query) {
+        const dropdown = document.getElementById('skillsDropdown');
+        dropdown.innerHTML = '';
+        
+        let filtered = PREDEFINED_SKILLS;
+        
+        if (selectedCategoryFilter !== "All") {
+            filtered = filtered.filter(s => s.category === selectedCategoryFilter);
+        }
+        
+        if (query.trim()) {
+            filtered = filtered.filter(s => s.name.toLowerCase().includes(query.toLowerCase()));
+        }
+        
+        const lowercaseActive = activeSkills.map(s => s.toLowerCase());
+        filtered = filtered.filter(s => !lowercaseActive.includes(s.name.toLowerCase()));
+        
+        if (filtered.length > 0) {
+            dropdown.style.display = 'block';
+            filtered.slice(0, 10).forEach(match => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'list-group-item list-group-item-action fs-8 py-2 bg-glass border-secondary text-main d-flex align-items-center justify-content-between';
+                btn.innerHTML = `<span>${match.name}</span> <span class="badge bg-secondary-subtle text-secondary rounded-pill fs-9">${match.category}</span>`;
+                btn.onclick = () => {
+                    addSkill(match.name);
+                };
+                dropdown.appendChild(btn);
+            });
+            
+            const queryClean = query.trim();
+            if (queryClean && !PREDEFINED_SKILLS.some(s => s.name.toLowerCase() === queryClean.toLowerCase())) {
+                const addBtn = document.createElement('button');
+                addBtn.type = 'button';
+                addBtn.className = 'list-group-item list-group-item-action fs-8 py-2 bg-primary bg-opacity-20 border-secondary text-primary fw-bold';
+                addBtn.innerHTML = `<i class="fa-solid fa-plus me-1"></i> Add Custom "${queryClean}"`;
+                addBtn.onclick = () => {
+                    addSkill(queryClean);
+                };
+                dropdown.appendChild(addBtn);
+            }
+        } else if (query.trim()) {
+            dropdown.style.display = 'block';
+            const queryClean = query.trim();
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = 'list-group-item list-group-item-action fs-8 py-2 bg-primary bg-opacity-20 border-secondary text-primary fw-bold';
+            addBtn.innerHTML = `<i class="fa-solid fa-plus me-1"></i> Add Custom "${queryClean}"`;
+            addBtn.onclick = () => {
+                addSkill(queryClean);
+            };
+            dropdown.appendChild(addBtn);
+        } else {
+            dropdown.style.display = 'none';
+        }
+    }
+
+    function addSkill(skill) {
+        let cleanSkill = skill.replace(/\s+/g, ' ').trim();
+        if (!cleanSkill) return;
+
+        if (activeSkills.length >= 30) {
+            showToast("Maximum of 30 skills allowed.", "danger");
+            return;
+        }
+
+        const exists = activeSkills.some(s => s.toLowerCase() === cleanSkill.toLowerCase());
+        if (exists) {
+            showToast(`Skill "${cleanSkill}" is already added.`, "warning");
+            return;
+        }
+
+        activeSkills.push(cleanSkill);
+        activeSkills.sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+
+        renderSkillsEditMode();
+        updatePopularSkillsStatus();
+        
+        document.getElementById('skillsInput').value = '';
+        document.getElementById('skillsDropdown').style.display = 'none';
+    }
+
+    function removeSkill(skill) {
+        activeSkills = activeSkills.filter(s => s !== skill);
+        renderSkillsEditMode();
+        updatePopularSkillsStatus();
+    }
+
+    /* Languages handlers */
+    function renderLanguagesDisplayOnly() {
+        const c = document.getElementById('languagesDisplay');
+        c.innerHTML = '';
+        if (activeLanguages.length === 0) {
+            c.innerHTML = '<span class="text-muted profile-small-text">No languages added.</span>';
+            return;
+        }
+        activeLanguages.forEach(l => {
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1.5 profile-small-text';
+            badge.innerText = `${l.name} (${l.level})`;
+            c.appendChild(badge);
+        });
+    }
+
+    function renderLanguagesEditMode() {
+        const listContainer = document.getElementById('languagesList');
+        listContainer.innerHTML = '';
+        activeLanguages.forEach((lang, idx) => {
+            const row = document.createElement('div');
+            row.className = 'd-flex align-items-center gap-2 mb-1';
+            
+            // Name input
+            let optionsHTML = LANGUAGES_OPTIONS.map(opt => `<option value="${opt}" ${opt === lang.name ? 'selected' : ''}>${opt}</option>`).join('');
+            if (!LANGUAGES_OPTIONS.includes(lang.name)) {
+                optionsHTML += `<option value="${lang.name}" selected>${lang.name}</option>`;
+            }
+            
+            // Proficiency dropdown
+            const levelsHTML = PROFICIENCY_OPTIONS.map(lvl => `<option value="${lvl}" ${lvl === lang.level ? 'selected' : ''}>${lvl}</option>`).join('');
+            
+            row.innerHTML = `
+                <select class="form-select glass-input profile-input py-1" onchange="updateLanguageName(${idx}, this.value)">
+                    ${optionsHTML}
+                </select>
+                <select class="form-select glass-input profile-input py-1" onchange="updateLanguageLevel(${idx}, this.value)">
+                    ${levelsHTML}
+                </select>
+                <button type="button" class="btn btn-sm btn-profile-danger p-2.5 d-flex align-items-center justify-content-center" onclick="removeLanguageRow(${idx})">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            `;
+            listContainer.appendChild(row);
+        });
+    }
+
+    function addLanguageRow() {
+        activeLanguages.push({name: 'English', level: 'Intermediate'});
+        renderLanguagesEditMode();
+    }
+
+    function removeLanguageRow(idx) {
+        activeLanguages.splice(idx, 1);
+        renderLanguagesEditMode();
+    }
+
+    function updateLanguageName(idx, val) {
+        activeLanguages[idx].name = val;
+    }
+
+    function updateLanguageLevel(idx, val) {
+        activeLanguages[idx].level = val;
+    }
+
+    /* Edit Mode switching */
+    function enableEditMode() {
+        // Toggle Buttons
+        document.getElementById('editProfileBtn').classList.add('d-none');
+        document.getElementById('saveChangesBtn').classList.remove('d-none');
+        document.getElementById('cancelChangesBtn').classList.remove('d-none');
+        
+        // Enable fields
+        const fields = document.querySelectorAll('.profile-field');
+        fields.forEach(f => f.removeAttribute('disabled'));
+        
+        // Show Counter
+        document.getElementById('aboutWordCount').classList.remove('d-none');
+        
+        // Show Skills editor input
+        document.getElementById('skillsEditContainer').classList.remove('d-none');
+        renderSkillsEditMode();
+        renderCategoryFilters();
+        updatePopularSkillsStatus();
+        
+        // Languages editor
+        document.getElementById('languagesDisplay').classList.add('d-none');
+        document.getElementById('languagesEditor').classList.remove('d-none');
+        renderLanguagesEditMode();
+        
+        // Toast notification
+        showToast("Edit mode active. Change your fields and click Save changes.");
+    }
+
+    function disableEditMode(rollback = false) {
+        // Toggle Buttons
+        document.getElementById('editProfileBtn').classList.remove('d-none');
+        document.getElementById('saveChangesBtn').classList.add('d-none');
+        document.getElementById('cancelChangesBtn').classList.add('d-none');
+        
+        // Disable fields
+        const fields = document.querySelectorAll('.profile-field');
+        fields.forEach(f => f.setAttribute('disabled', true));
+        
+        // Hide Counter
+        document.getElementById('aboutWordCount').classList.add('d-none');
+        
+        // Hide Skills autocomplete
+        document.getElementById('skillsEditContainer').classList.add('d-none');
+        document.getElementById('skillsDropdown').style.display = 'none';
+        
+        if (rollback && fallbackProfileData) {
+            // Restore values
+            loadProfileData();
+        } else {
+            renderSkillsDisplayOnly();
+            renderLanguagesDisplayOnly();
+        }
+        
+        document.getElementById('languagesDisplay').classList.remove('d-none');
+        document.getElementById('languagesEditor').classList.add('d-none');
+    }
+
+    /* Save profile changes via API */
+    async function saveAllProfileChanges(e) {
+        e.preventDefault();
+        
+        const saveSpinner = document.getElementById('saveSpinner');
+        const saveBtn = document.getElementById('saveChangesBtn');
+        saveSpinner.classList.remove('d-none');
+        saveBtn.disabled = true;
+        
+        // Build payload
+        const payload = {
+            firstName: document.getElementById('editFirstName').value,
+            lastName: document.getElementById('editLastName').value,
+            email: document.getElementById('editEmail').value,
+            phone: document.getElementById('editPhone').value,
+            dob: document.getElementById('editDOB').value,
+            gender: document.getElementById('editGender').value,
+            country: document.getElementById('editCountry').value,
+            state: document.getElementById('editState').value,
+            city: document.getElementById('editCity').value,
+            address: document.getElementById('editAddress').value,
+            pincode: document.getElementById('editPincode').value,
+            currentRole: document.getElementById('editCurrentRole').value,
+            preferredRole: document.getElementById('prefRole').value || document.getElementById('editPreferredRole').value,
+            
+            // Edu
+            college: document.getElementById('editCollege').value,
+            university: document.getElementById('editUniversity').value,
+            degree: document.getElementById('editDegree').value,
+            branch: document.getElementById('editBranch').value,
+            semester: document.getElementById('editSemester').value,
+            graduationYear: document.getElementById('editGradYear').value,
+            cgpa: document.getElementById('editCGPA').value,
+            
+            // Socials
+            linkedin: document.getElementById('editLinkedin').value,
+            github: document.getElementById('editGithub').value,
+            portfolio: document.getElementById('editPortfolio').value,
+            leetcode: document.getElementById('editLeetcode').value,
+            hackerrank: document.getElementById('editHackerrank').value,
+            codechef: document.getElementById('editCodechef').value,
+            geeksforgeeks: document.getElementById('editGeeksforgeeks').value,
+            twitter: document.getElementById('editTwitter').value,
+            website: document.getElementById('editWebsite').value,
+            
+            // Career pref
+            preferredLocation: document.getElementById('prefLocation').value,
+            expectedSalary: document.getElementById('prefSalary').value,
+            experience: document.getElementById('prefExperience').value,
+            workPreference: document.getElementById('prefWorkType').value,
+            jobStatus: document.getElementById('prefJobStatus').value,
+            
+            // About & Skills/Langs
+            about: document.getElementById('editAbout').value,
+            skills: activeSkills,
+            languages: activeLanguages
+        };
+        
+        try {
+            const res = await fetch('/profile', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const result = await res.json();
+            
+            saveSpinner.classList.add('d-none');
+            saveBtn.disabled = false;
+            
+            if (result.success) {
+                showToast("All profile changes saved successfully!");
+                disableEditMode(false);
+                loadProfileData(); // reload fresh values
+            } else {
+                showToast(result.error || "Failed to update profile.", "danger");
+            }
+        } catch (err) {
+            saveSpinner.classList.add('d-none');
+            saveBtn.disabled = false;
+            showToast("Network error: failed to save changes.", "danger");
+        }
+    }
+
+    /* Cropper & Photo handling */
+    function triggerPhotoUpload() {
+        document.getElementById('avatarFileInput').click();
+    }
+
+    function loadCropperFile(e) {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+        const file = files[0];
+        
+        if (file.size > 5 * 1024 * 1024) {
+            showToast("Maximum photo upload size is 5MB.", "danger");
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            const img = document.getElementById('cropperImageSrc');
+            img.src = evt.target.result;
+            
+            const cModal = new bootstrap.Modal(document.getElementById('cropperModal'));
+            cModal.show();
+            
+            setTimeout(() => {
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(img, {
+                    aspectRatio: 1,
+                    viewMode: 1,
+                    dragMode: 'move',
+                    autoCropArea: 0.9,
+                    responsive: true
+                });
+            }, 300);
+        };
+        reader.readAsDataURL(file);
+    }
+    
+    function rotateImage(deg) {
+        if (cropper) cropper.rotate(deg);
+    }
+    
+    function resetCropper() {
+        if (cropper) {
+            cropper.destroy();
+            cropper = null;
+        }
+        document.getElementById('avatarFileInput').value = '';
+    }
+    
+    async function uploadCroppedImage() {
+        if (!cropper) return;
+        const canvas = cropper.getCroppedCanvas({width: 320, height: 320});
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        
+        try {
+            const res = await fetch('/profile/photo', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({image: dataUrl})
+            });
+            const result = await res.json();
+            
+            if (result.success) {
+                showToast("Profile image updated!");
+                bootstrap.Modal.getInstance(document.getElementById('cropperModal')).hide();
+                resetCropper();
+                loadProfileData();
+            } else {
+                showToast(result.error || "Failed to upload image.", "danger");
+            }
+        } catch (err) {
+            showToast("Error updating profile photo.", "danger");
+        }
+    }
+    
+    async function deleteAvatar(event) {
+        event.stopPropagation();
+        if (!confirm("Are you sure you want to remove your profile photo?")) return;
+        
+        try {
+            const res = await fetch('/profile/photo', {method: 'DELETE'});
+            const result = await res.json();
+            if (result.success) {
+                showToast("Profile photo deleted.");
+                loadProfileData();
+            }
+        } catch (e) {
+            showToast("Failed to delete photo.", "danger");
+        }
+    }
+
+    /* Resume upload modal & progress */
+    function handleDragOver(e) {
+        e.preventDefault();
+    }
+    function handleDragLeave(e) {
+        e.preventDefault();
+    }
+    function handleDrop(e) {
+        e.preventDefault();
+        if (e.dataTransfer.files.length) {
+            document.getElementById('resumeFileInput').files = e.dataTransfer.files;
+            uploadSelectedResume();
+        }
+    }
+    function triggerResumeSelect() {
+        document.getElementById('resumeFileInput').click();
+    }
+    async function uploadSelectedResume() {
+        const fileInput = document.getElementById('resumeFileInput');
+        if (fileInput.files.length === 0) return;
+        
+        const file = fileInput.files[0];
+        const formData = new FormData();
+        formData.append('resume', file);
+        
+        const progress = document.getElementById('uploadProgress');
+        progress.classList.remove('d-none');
+        
+        try {
+            const res = await fetch('/api/profile/resume', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await res.json();
+            progress.classList.add('d-none');
+            
+            if (result.success) {
+                showToast("Resume uploaded and parsed successfully!");
+                bootstrap.Modal.getInstance(document.getElementById('uploadResumeModal')).hide();
+                loadProfileData();
+            } else {
+                showToast(result.error || "Upload failed.", "danger");
+            }
+        } catch (err) {
+            progress.classList.add('d-none');
+            showToast("An error occurred uploading resume.", "danger");
+        }
+    }
+    async function deleteResume() {
+        if (!confirm("Are you sure you want to delete your active resume?")) return;
+        try {
+            const res = await fetch('/api/profile/resume', {method: 'DELETE'});
+            const result = await res.json();
+            if (result.success) {
+                showToast("Resume removed.");
+                loadProfileData();
+            }
+        } catch (e) {
+            showToast("Failed to delete resume.", "danger");
+        }
+    }
+
+    /* Password update */
+    async function submitPasswordChange(e) {
+        e.preventDefault();
+        const current_password = document.getElementById('oldPassword').value;
+        const new_password = document.getElementById('newPassword').value;
+        const confirm_password = document.getElementById('confirmNewPassword').value;
+        
+        if (!current_password || !new_password || !confirm_password) {
+            showToast("All password fields are required.", "danger");
+            return;
+        }
+        if (new_password.length < 6) {
+            showToast("New password must be at least 6 characters.", "danger");
+            return;
+        }
+        if (new_password !== confirm_password) {
+            showToast("Passwords do not match.", "danger");
+            return;
+        }
+        
+        try {
+            const res = await fetch('/change-password', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({current_password, new_password, confirm_password})
+            });
+            const result = await res.json();
+            if (result.success) {
+                showToast("Password updated successfully!");
+                document.getElementById('changePasswordForm').reset();
+                bootstrap.Collapse.getInstance(document.getElementById('changePasswordCollapse')).hide();
+            } else {
+                showToast(result.error || "Failed to update password.", "danger");
+            }
+        } catch (err) {
+            showToast("Error updating password.", "danger");
+        }
+    }
+
+    /* Account Deletion zone */
+    function triggerAccountDeletion() {
+        if (confirm("WARNING: Are you sure you want to permanently delete your account? This will erase all mock history, profile data, and resumes. This action is irreversible.")) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/profile/delete_account';
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+</script>
+{% endblock %}

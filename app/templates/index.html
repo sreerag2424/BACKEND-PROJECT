@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Prepare for your Dream Interview{% endblock %}
+
+{% block content %}
+<div class="row align-items-center min-vh-75 py-5">
+    <div class="col-lg-6 text-center text-lg-start mb-5 mb-lg-0">
+        <div class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 mb-3 animate-fade-in">
+            <i class="fa-solid fa-sparkles text-warning me-1 animate-pulse"></i> Next-Generation AI Coaching
+        </div>
+        <h1 class="display-3 fw-bold lh-sm mb-3 text-gradient heading-font">
+            Master Your Next Tech Interview
+        </h1>
+        <p class="lead text-muted mb-4 fs-4">
+            Upload your resume, analyze skill gaps, and take customizable AI mock interviews with instant, professional feedback.
+        </p>
+        <div class="d-flex flex-column flex-sm-row gap-3">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-gradient btn-lg rounded-pill px-5 py-3 shadow-lg">
+                <i class="fa-solid fa-user-plus me-2"></i> Get Started Free
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-lg rounded-pill px-5 py-3 glass-card">
+                <i class="fa-solid fa-arrow-right-to-bracket me-2"></i> Sign In
+            </a>
+        </div>
+    </div>
+    <div class="col-lg-6 position-relative text-center">
+        <!-- Dashboard Mockup/Aesthetics -->
+        <div class="hero-graphic-container">
+            <div class="glow-sphere glow-1"></div>
+            <div class="glow-sphere glow-2"></div>
+            <div class="glass-card p-4 text-start position-relative hero-card border border-2 shadow-2xl transition-all duration-300">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill me-2">
+                        <i class="fa-solid fa-shield-halved"></i> Active Session
+                    </div>
+                    <span class="text-muted ms-auto fs-7"><i class="fa-regular fa-clock me-1"></i> 10 mins remaining</span>
+                </div>
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-circle-question text-info me-2"></i> What is a python decorator?</h5>
+                <div class="p-3 bg-dark-subtle rounded-3 border mb-3 fs-7 text-muted font-monospace">
+                    "A decorator is a design pattern in Python that allows a user to add new functionality to an existing object without modifying its structure..."
+                </div>
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="fs-8 text-muted">NLP Rating</span>
+                        <h4 class="fw-bold text-success mb-0"><i class="fa-solid fa-square-poll-vertical"></i> 92.5%</h4>
+                    </div>
+                    <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill">Excellent Answer!</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="py-5 my-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold text-gradient heading-font">Core Features Designed for Success</h2>
+        <p class="text-muted">Accelerate your coding career using structured, intelligent interview prep</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="glass-card h-100 p-4 border border-1 hover-lift text-center">
+                <div class="feature-icon bg-primary-subtle text-primary rounded-circle mb-3 mx-auto">
+                    <i class="fa-solid fa-file-invoice fs-3"></i>
+                </div>
+                <h4 class="fw-bold mb-3">Resume Parser</h4>
+                <p class="text-muted mb-0">Upload your PDF resume to extract key tech skills automatically using Natural Language Processing.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-card h-100 p-4 border border-1 hover-lift text-center">
+                <div class="feature-icon bg-success-subtle text-success rounded-circle mb-3 mx-auto">
+                    <i class="fa-solid fa-route fs-3"></i>
+                </div>
+                <h4 class="fw-bold mb-3">Skill-Gap Analysis</h4>
+                <p class="text-muted mb-0">Select your target tech role (Python Dev, DevOps, Fullstack) and analyze gaps to recommend core subjects.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-card h-100 p-4 border border-1 hover-lift text-center">
+                <div class="feature-icon bg-info-subtle text-info rounded-circle mb-3 mx-auto">
+                    <i class="fa-solid fa-robot fs-3"></i>
+                </div>
+                <h4 class="fw-bold mb-3">AI Evaluator</h4>
+                <p class="text-muted mb-0">Get precise scores and semantic suggestions highlighting missing industry terms for your answers.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

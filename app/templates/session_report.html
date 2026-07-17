@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Mock Interview Session Report{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4 print-section">
+    <div class="col-md-10">
+        <!-- Summary Card -->
+        <div class="glass-card p-5 border border-2 shadow-2xl mb-4 animate-fade-in no-print-background">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+                <div>
+                    <span class="badge bg-success text-white rounded-pill px-3 mb-2"><i class="fa-solid fa-square-poll-vertical"></i> Report Generated</span>
+                    <h2 class="fw-bold heading-font mb-0 text-gradient">{{ session.title }}</h2>
+                    <span class="text-muted fs-7"><i class="fa-solid fa-calendar-day me-1"></i> {{ session.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                </div>
+                <div class="no-print">
+                    <button class="btn btn-outline-primary rounded-pill px-4" onclick="window.print()">
+                        <i class="fa-solid fa-file-pdf me-1"></i> Print / Save as PDF
+                    </button>
+                    <a href="{{ url_for('candidate.dashboard') }}" class="btn btn-gradient rounded-pill px-4">
+                        <i class="fa-solid fa-gauge me-1"></i> Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Key metrics row -->
+            <div class="row g-3 py-3 border-top border-bottom mb-4">
+                <div class="col-md-4 text-center border-end">
+                    <span class="text-muted fs-8 d-block uppercase-track">Evaluation Score</span>
+                    <h1 class="fw-black text-gradient mb-0 font-monospace">{{ session.score }}%</h1>
+                </div>
+                <div class="col-md-4 text-center border-end">
+                    <span class="text-muted fs-8 d-block uppercase-track">Performance Rating</span>
+                    <h3 class="fw-bold text-success mb-0 mt-2">
+                        {% if session.score >= 85 %}
+                            Excellent
+                        {% elif session.score >= 60 %}
+                            Competent
+                        {% elif session.score >= 35 %}
+                            Needs Focus
+                        {% else %}
+                            Development Area
+                        {% endif %}
+                    </h3>
+                </div>
+                <div class="col-md-4 text-center">
+                    <span class="text-muted fs-8 d-block uppercase-track">Environment Details</span>
+                    <div class="mt-2">
+                        <span class="badge bg-primary-subtle text-primary">{{ session.category }}</span>
+                        <span class="badge bg-secondary-subtle text-secondary">{{ session.difficulty }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 bg-dark-subtle rounded-3 border">
+                <h6 class="fw-bold mb-2"><i class="fa-solid fa-comment-dots text-primary me-2"></i> Overall Evaluator Feedback</h6>
+                <p class="mb-0 text-muted fs-7">{{ session.feedback }}</p>
+            </div>
+        </div>
+
+        <!-- Answers Detail Section -->
+        <h4 class="fw-bold mb-4 heading-font"><i class="fa-solid fa-list-check text-gradient me-2"></i> Detailed Performance Breakdown</h4>
+        
+        {% for ans in session.answers %}
+            <div class="glass-card p-4 border border-1 mb-4 shadow-sm page-break">
+                <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                    <h5 class="fw-bold mb-0">Question {{ loop.index }}</h5>
+                    <div class="d-flex align-items-center">
+                        <span class="fs-8 text-muted me-2 font-monospace">Match Rating:</span>
+                        <span class="badge bg-{% if ans.similarity_score >= 80 %}success{% elif ans.similarity_score >= 50 %}warning{% else %}danger{% endif %}-subtle text-{% if ans.similarity_score >= 80 %}success{% elif ans.similarity_score >= 50 %}warning{% else %}danger{% endif %} fw-bold fs-7 font-monospace">
+                            {{ ans.similarity_score }}%
+                        </span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="fw-semibold text-muted fs-8 uppercase-track">Question Prompt</h6>
+                    <p class="mb-0 fw-semibold">{{ ans.question.text }}</p>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="fw-semibold text-muted fs-8 uppercase-track">Your Response</h6>
+                    <p class="p-3 bg-dark-subtle rounded-3 text-normal text-muted fs-7 mb-0 italic font-monospace">
+                        "{{ ans.candidate_answer }}"
+                    </p>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="fw-semibold text-muted fs-8 uppercase-track">Expected Benchmarks / Keywords</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for kw in ans.question.keywords.split(',') %}
+                            {% set kw_clean = kw.strip().lower() %}
+                            {% if kw_clean in ans.candidate_answer.lower() %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-check me-1"></i> {{ kw_clean }}</span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="fa-solid fa-xmark me-1"></i> {{ kw_clean }}</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="p-3 bg-primary-subtle rounded-3 border border-primary-subtle h-100">
+                            <h6 class="fw-bold text-primary mb-2 fs-8 uppercase-track"><i class="fa-solid fa-lightbulb"></i> Contextual Evaluation Feedback</h6>
+                            <p class="mb-0 fs-7 text-muted">{{ ans.feedback }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="p-3 bg-secondary-subtle rounded-3 border border-secondary-subtle h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="fw-bold text-secondary mb-0 fs-8 uppercase-track"><i class="fa-solid fa-circle-info"></i> Model Reference Answer</h6>
+                                <button class="btn btn-link btn-xs text-secondary text-decoration-none no-print" type="button" data-bs-toggle="collapse" data-bs-target="#modelAns{{ ans.id }}">
+                                    Toggle <i class="fa-solid fa-chevron-down fs-9"></i>
+                                </button>
+                            </div>
+                            <div class="collapse show print-show" id="modelAns{{ ans.id }}">
+                                <p class="mb-0 fs-7 text-muted font-monospace">{{ ans.question.model_answer }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

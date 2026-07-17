@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75">
+    <div class="col-md-5">
+        <div class="glass-card p-5 border border-2 shadow-2xl animate-fade-in">
+            <div class="text-center mb-4">
+                <i class="fa-solid fa-lock text-gradient fs-1 mb-2"></i>
+                <h2 class="fw-bold heading-font">Welcome Back</h2>
+                <p class="text-muted">Enter credentials to access your dashboard</p>
+            </div>
+            
+            <form method="POST" action="{{ url_for('auth.login') }}">
+                <div class="mb-4">
+                    <label for="email" class="form-label fw-medium"><i class="fa-solid fa-envelope me-1"></i> Email Address</label>
+                    <input type="email" class="form-control glass-input" id="email" name="email" required placeholder="name@domain.com">
+                </div>
+                
+                <div class="mb-4">
+                    <label for="password" class="form-label fw-medium"><i class="fa-solid fa-key me-1"></i> Password</label>
+                    <input type="password" class="form-control glass-input" id="password" name="password" required placeholder="••••••••">
+                </div>
+                
+                <div class="mb-4 d-flex justify-content-between align-items-center">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input glass-checkbox" id="remember" name="remember">
+                        <label class="form-check-label text-muted fs-7" for="remember">Remember me</label>
+                    </div>
+                    <a href="{{ url_for('auth.forgot_password') }}" class="text-primary fs-7 fw-medium text-decoration-none">Forgot Password?</a>
+                </div>
+                
+                <button type="submit" class="btn btn-gradient w-100 rounded-pill py-3 fw-semibold">
+                    <i class="fa-solid fa-arrow-right-to-bracket me-2"></i> Sign In
+                </button>
+            </form>
+            
+            <div class="or-divider text-center my-4">
+                <span>OR</span>
+            </div>
+            
+            <a href="{{ url_for('auth.google_login') }}" class="btn btn-google w-100 rounded-pill py-3 fw-semibold d-flex align-items-center justify-content-center">
+                <i class="fa-brands fa-google me-2"></i> Continue with Google
+            </a>
+            
+            <div class="text-center mt-4">
+                <p class="mb-0 text-muted fs-7">Don't have an account? <a href="{{ url_for('auth.register') }}" class="text-primary fw-bold text-decoration-none">Sign Up</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin Panel{% endblock %} - Mr.Coach</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563EB;
+            --primary-hover: #1D4ED8;
+            --bg-main: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --border-color: #E5E7EB;
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
+            --success: #22C55E;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --font-main: 'Inter', sans-serif;
+            --font-headings: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            font-size: 14px;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: var(--font-headings);
+            font-weight: 700;
+        }
+
+        /* Redesigned Navbar */
+        .admin-navbar {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.75rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .navbar-brand-custom {
+            font-family: var(--font-headings);
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: var(--text-main);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+        }
+
+        .navbar-brand-custom .logo-highlight {
+            color: var(--primary);
+        }
+
+        .nav-links-container {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-left: 2.5rem;
+        }
+
+        .nav-link-item {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-link-item:hover, .nav-link-item.active {
+            color: var(--primary);
+            background-color: #EFF6FF;
+        }
+
+        /* Dropdowns & User Menu */
+        .dropdown-menu-custom {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+            padding: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .dropdown-item-custom {
+            color: var(--text-main);
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9rem;
+            transition: background-color 0.2s ease;
+        }
+
+        .dropdown-item-custom:hover {
+            background-color: var(--bg-main);
+            color: var(--primary);
+        }
+
+        .dropdown-divider-custom {
+            height: 1px;
+            background-color: var(--border-color);
+            margin: 0.4rem 0;
+        }
+
+        .avatar-circle {
+            width: 36px;
+            height: 36px;
+            background-color: #DBEAFE;
+            color: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: 2px solid var(--border-color);
+        }
+
+        .notification-btn {
+            background: none;
+            border: none;
+            position: relative;
+            color: var(--text-muted);
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+
+        .notification-btn:hover {
+            color: var(--text-main);
+            background-color: var(--bg-main);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 8px;
+            height: 8px;
+            background-color: var(--primary);
+            border-radius: 50%;
+        }
+
+        /* Stats Cards */
+        .stat-card-custom {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .stat-card-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        .stat-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .stat-card-icon {
+            font-size: 1.5rem;
+        }
+
+        .stat-card-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .stat-card-number {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .stat-card-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .subtitle-up {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        /* Content Blocks */
+        .admin-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+            margin-bottom: 24px;
+        }
+
+        /* Sleek Tables */
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .admin-table th {
+            text-align: left;
+            padding: 12px 16px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.85rem;
+        }
+
+        .admin-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        .admin-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Badges */
+        .badge-custom {
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .badge-admin {
+            background-color: #FEE2E2;
+            color: #EF4444;
+        }
+
+        .badge-candidate {
+            background-color: #DBEAFE;
+            color: #2563EB;
+        }
+
+        .badge-moderator {
+            background-color: #F3E8FF;
+            color: #A855F7;
+        }
+
+        .badge-mentor {
+            background-color: #D1FAE5;
+            color: #10B981;
+        }
+
+        .badge-active {
+            background-color: #DCFCE7;
+            color: #15803D;
+        }
+
+        .badge-pending {
+            background-color: #FEF3C7;
+            color: #D97706;
+        }
+
+        .badge-suspended {
+            background-color: #FEE2E2;
+            color: #B91C1C;
+        }
+
+        /* Form Inputs */
+        .admin-input {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            background-color: #FFFFFF;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .admin-input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        /* Footer */
+        .admin-footer {
+            border-top: 1px solid var(--border-color);
+            padding: 1.5rem 0;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            background-color: var(--bg-card);
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Navbar -->
+    <nav class="admin-navbar" aria-label="Admin Navigation">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+                <a class="navbar-brand-custom" href="{{ url_for('admin.admin_dashboard') }}">
+                    Mr.<span class="logo-highlight">Coach</span>
+                </a>
+                <div class="nav-links-container d-none d-lg-flex">
+                    <a class="nav-link-item {% if request.endpoint == 'admin.admin_dashboard' and 'questions' not in request.path %}active{% endif %}" href="{{ url_for('admin.admin_dashboard') }}">
+                        <i data-lucide="layout-dashboard" style="width: 16px; height: 16px;"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a class="nav-link-item" href="{{ url_for('admin.admin_dashboard') }}#users-section">
+                        <i data-lucide="users" style="width: 16px; height: 16px;"></i>
+                        <span>Users</span>
+                    </a>
+                    <a class="nav-link-item {% if 'questions' in request.endpoint %}active{% endif %}" href="{{ url_for('admin.manage_questions') }}">
+                        <i data-lucide="database" style="width: 16px; height: 16px;"></i>
+                        <span>Question Bank</span>
+                    </a>
+                    <a class="nav-link-item" href="{{ url_for('admin.admin_dashboard') }}#interviews-section">
+                        <i data-lucide="mic" style="width: 16px; height: 16px;"></i>
+                        <span>Interviews</span>
+                    </a>
+                    <a class="nav-link-item" href="{{ url_for('admin.admin_dashboard') }}#analytics-section">
+                        <i data-lucide="bar-chart-2" style="width: 16px; height: 16px;"></i>
+                        <span>Analytics</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Right section (Notifications, Profile) -->
+            <div class="d-flex align-items-center gap-3">
+                <!-- Notifications Dropdown -->
+                <div class="dropdown">
+                    <button class="notification-btn" id="notifDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i data-lucide="bell" style="width: 20px; height: 20px;"></i>
+                        <span class="notification-badge"></span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end dropdown-menu-custom p-3" aria-labelledby="notifDropdown" style="width: 320px;">
+                        <h6 class="fw-bold mb-3 d-flex justify-content-between align-items-center">
+                            <span>Notifications</span>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill fs-9">New</span>
+                        </h6>
+                        <div class="d-flex flex-column gap-2" id="notificationList">
+                            <div class="d-flex gap-2 p-2 rounded hover-bg-light" style="cursor: pointer;">
+                                <div class="bg-blue-100 text-blue-600 rounded-circle p-1 d-flex align-items-center justify-content-center" style="width:28px; height:28px; background-color:#EFF6FF;">
+                                    <i data-lucide="user-plus" style="width:14px; height:14px; color:#2563EB;"></i>
+                                </div>
+                                <div>
+                                    <div class="fs-8 fw-semibold" style="font-size:0.8rem; font-weight:600;">New Candidate Registered</div>
+                                    <div class="fs-9 text-muted" style="font-size:0.75rem; color:#6B7280;">Sreerag joined the platform.</div>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 p-2 rounded hover-bg-light" style="cursor: pointer;">
+                                <div class="bg-green-100 text-green-600 rounded-circle p-1 d-flex align-items-center justify-content-center" style="width:28px; height:28px; background-color:#ECFDF5;">
+                                    <i data-lucide="plus-circle" style="width:14px; height:14px; color:#10B981;"></i>
+                                </div>
+                                <div>
+                                    <div class="fs-8 fw-semibold" style="font-size:0.8rem; font-weight:600;">Question Added</div>
+                                    <div class="fs-9 text-muted" style="font-size:0.75rem; color:#6B7280;">Python question bank updated.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profile Dropdown -->
+                <div class="dropdown">
+                    <div class="avatar-circle" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        {{ current_user.username[0] | upper if current_user.username else 'A' }}
+                    </div>
+                    <div class="dropdown-menu dropdown-menu-end dropdown-menu-custom" aria-labelledby="profileDropdown" style="width: 200px;">
+                        <div class="px-3 py-2">
+                            <div class="fw-bold text-truncate" style="font-weight:600;">{{ current_user.username }}</div>
+                            <div class="fs-9 text-muted text-truncate" style="font-size:0.75rem; color:#6B7280;">{{ current_user.email }}</div>
+                        </div>
+                        <div class="dropdown-divider-custom"></div>
+                        <a href="{{ url_for('candidate.profile') }}" class="dropdown-item-custom">
+                            <i data-lucide="user" style="width:16px; height:16px;"></i>
+                            <span>My Profile</span>
+                        </a>
+                        <a href="{{ url_for('candidate.profile') }}#account-settings" class="dropdown-item-custom">
+                            <i data-lucide="settings" style="width:16px; height:16px;"></i>
+                            <span>Settings</span>
+                        </a>
+                        <a href="{{ url_for('candidate.profile') }}#changePasswordCollapse" class="dropdown-item-custom">
+                            <i data-lucide="lock" style="width:16px; height:16px;"></i>
+                            <span>Change Password</span>
+                        </a>
+                        <div class="dropdown-divider-custom"></div>
+                        <a href="{{ url_for('auth.logout') }}" class="dropdown-item-custom text-danger">
+                            <i data-lucide="log-out" style="width:16px; height:16px;"></i>
+                            <span>Logout</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container-fluid py-4 px-lg-5">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'danger' or category == 'error' else 'success' if category == 'success' else 'warning' }} alert-dismissible fade show border-0 rounded-3 shadow-sm mb-4" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="fa-solid fa-circle-info fs-5 me-2"></i>
+                            <div>{{ message }}</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="admin-footer text-center" aria-label="Admin Footer">
+        <div class="container-fluid">
+            <p class="mb-1">&copy; 2026 Mr.Coach | Version 2.0</p>
+            <p class="mb-0 text-muted">Powered by AI Interview Coaching Platform</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+    </script>
+</body>
+</html>

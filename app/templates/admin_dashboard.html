@@ -1,0 +1,526 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1" style="font-size: 1.75rem;">Admin Dashboard</h1>
+        <p class="text-muted mb-0" style="font-size: 0.9rem;">Overview of platform performance, user registrations, and content metrics.</p>
+    </div>
+    <!-- Global Search -->
+    <div class="position-relative" style="width: 300px;">
+        <i data-lucide="search" class="position-absolute top-50 start-0 translate-middle-y ms-3 text-muted" style="width: 16px; height: 16px;"></i>
+        <input type="text" id="globalSearch" class="admin-input w-100 ps-5" placeholder="Search users, questions or interviews...">
+    </div>
+</div>
+
+<!-- statistics Cards -->
+<div class="row g-4 mb-4" aria-label="Statistics Cards">
+    <!-- Card 1: Users -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="stat-card-custom">
+            <div class="stat-card-header">
+                <span class="stat-card-icon" role="img" aria-label="Users">👥</span>
+                <span class="badge bg-blue-50 text-blue-600 badge-custom">Platform</span>
+            </div>
+            <h3 class="stat-card-title">Total Users</h3>
+            <p class="stat-card-number">{{ total_users }}</p>
+            <div class="stat-card-subtitle">
+                <span class="subtitle-up"><i class="fa-solid fa-arrow-up me-1"></i>+{{ users_this_week }}</span>
+                <span>this week</span>
+            </div>
+        </div>
+    </div>
+    <!-- Card 2: Questions -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="stat-card-custom">
+            <div class="stat-card-header">
+                <span class="stat-card-icon" role="img" aria-label="Questions">📚</span>
+                <span class="badge bg-green-50 text-green-600 badge-custom">Catalog</span>
+            </div>
+            <h3 class="stat-card-title">Questions</h3>
+            <p class="stat-card-number">{{ questions_count }}</p>
+            <div class="stat-card-subtitle">
+                <span class="subtitle-up"><i class="fa-solid fa-plus me-1"></i>{{ questions_today }}</span>
+                <span>added today</span>
+            </div>
+        </div>
+    </div>
+    <!-- Card 3: Interviews -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="stat-card-custom">
+            <div class="stat-card-header">
+                <span class="stat-card-icon" role="img" aria-label="Interviews">🎤</span>
+                <span class="badge bg-purple-50 text-purple-600 badge-custom">Sessions</span>
+            </div>
+            <h3 class="stat-card-title">Interviews</h3>
+            <p class="stat-card-number">{{ sessions_count }}</p>
+            <div class="stat-card-subtitle">
+                <span class="subtitle-up"><i class="fa-solid fa-circle-check me-1"></i>{{ completed_sessions_count }}</span>
+                <span>completed</span>
+            </div>
+        </div>
+    </div>
+    <!-- Card 4: Avg Score -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="stat-card-custom">
+            <div class="stat-card-header">
+                <span class="stat-card-icon" role="img" aria-label="Average Score">⭐</span>
+                <span class="badge bg-amber-50 text-amber-600 badge-custom">Performance</span>
+            </div>
+            <h3 class="stat-card-title">Average Score</h3>
+            <p class="stat-card-number">{{ avg_score }}%</p>
+            <div class="stat-card-subtitle">
+                <span class="subtitle-up"><i class="fa-solid fa-arrow-up me-1"></i>+4%</span>
+                <span>improvement</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Section Grid -->
+<div class="row g-4">
+    <!-- User Management Table Block (70% on large viewports) -->
+    <div class="col-12 col-lg-8" id="users-section">
+        <div class="admin-card h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+                <h4 class="fw-bold mb-0 heading-font" style="font-size:1.25rem;"><i data-lucide="users-round" class="text-primary me-2 d-inline" style="width:20px; vertical-align:middle;"></i> User Management</h4>
+                
+                <!-- Table Controls / Filters -->
+                <div class="d-flex flex-wrap gap-2 w-100 w-sm-auto align-items-center">
+                    <input type="text" id="userSearch" class="admin-input flex-grow-1" style="min-width: 180px;" placeholder="Search Users...">
+                    <select id="userRoleFilter" class="admin-input" aria-label="Filter by Role">
+                        <option value="">Role</option>
+                        <option value="Admin">Admin</option>
+                        <option value="Candidate">Candidate</option>
+                        <option value="Moderator">Moderator</option>
+                        <option value="Mentor">Mentor</option>
+                    </select>
+                    <select id="userStatusFilter" class="admin-input" aria-label="Filter by Status">
+                        <option value="">Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Suspended">Suspended</option>
+                    </select>
+                    <select id="userCreatedFilter" class="admin-input" aria-label="Filter by Created Date">
+                        <option value="">Created</option>
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Bulk Actions Bar (Sticky & Hidden by default) -->
+            <div id="bulkActionsBar" class="p-3 bg-light border rounded-3 mb-3 d-none justify-content-between align-items-center animate-fade-in">
+                <div class="fs-8 fw-semibold text-muted">
+                    <span id="selectedCount">0</span> users selected
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="triggerBulkAction('delete')">Delete</button>
+                    <button class="btn btn-outline-warning btn-sm rounded-pill px-3" onclick="triggerBulkAction('suspend')">Suspend</button>
+                    <button class="btn btn-outline-success btn-sm rounded-pill px-3" onclick="triggerBulkAction('unsuspend')">Activate</button>
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="exportSelectedUsers()">Export CSV</button>
+                    <button class="btn btn-outline-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#bulkRoleModal">Assign Role</button>
+                </div>
+            </div>
+
+            <!-- User Table Container -->
+            <div class="table-responsive">
+                <table class="table align-middle admin-table" id="usersTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;">
+                                <input type="checkbox" id="selectAllCheckbox" class="form-check-input">
+                            </th>
+                            <th>Avatar</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTableBody">
+                        {% for u in users %}
+                            <tr data-username="{{ u.username | lower }}" data-email="{{ u.email | lower }}" data-role="{{ u.role | capitalize }}" data-status="{{ u.status or 'Active' }}" data-created-days="{{ (now - u.created_at).days }}" class="user-row">
+                                <td>
+                                    {% if u.id != current_user.id %}
+                                        <input type="checkbox" class="form-check-input user-checkbox" value="{{ u.id }}">
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="avatar-circle" style="width:32px; height:32px; font-size:0.8rem; border:none; cursor:default; background-color: {% if u.role == 'admin' %}#FEE2E2{% else %}#DBEAFE{% endif %}; color: {% if u.role == 'admin' %}#EF4444{% else %}#2563EB{% endif %};">
+                                        {{ u.username[0] | upper }}
+                                    </div>
+                                </td>
+                                <td><strong style="font-weight:600;">{{ u.username }}</strong></td>
+                                <td class="text-muted fs-8">{{ u.email }}</td>
+                                <td>
+                                    <span class="badge-custom badge-{{ u.role | lower }}">
+                                        {{ u.role | capitalize }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge-custom badge-{{ (u.status or 'Active') | lower }}">
+                                        <span class="me-1">{% if (u.status or 'Active') == 'Active' %}🟢{% elif (u.status or 'Active') == 'Pending' %}🟡{% else %}🔴{% endif %}</span>
+                                        {{ u.status or 'Active' }}
+                                    </span>
+                                </td>
+                                <td class="fs-8 text-muted">{{ u.last_login.strftime('%Y-%m-%d %H:%M') if u.last_login else 'Never' }}</td>
+                                <td class="fs-8 text-muted">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    {% if u.id != current_user.id %}
+                                        <div class="d-flex gap-2">
+                                            <!-- Edit Role Modal Trigger -->
+                                            <button class="btn btn-light btn-xs p-1" title="Edit Role" data-bs-toggle="modal" data-bs-target="#roleModal{{ u.id }}">
+                                                ✏️
+                                            </button>
+                                            <!-- Toggle Suspend Form -->
+                                            <form action="{{ url_for('admin.toggle_user_suspend', user_id=u.id) }}" method="POST" class="mb-0">
+                                                <button type="submit" class="btn btn-light btn-xs p-1" title="{% if (u.status or 'Active') == 'Suspended' %}Unsuspend{% else %}Suspend{% endif %}">
+                                                    🔒
+                                                </button>
+                                            </form>
+                                            <!-- Delete Form -->
+                                            <form action="{{ url_for('admin.delete_user', user_id=u.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete {{ u.username }}?')" class="mb-0">
+                                                <button type="submit" class="btn btn-light btn-xs p-1 text-danger" title="Delete User">
+                                                    🗑
+                                                </button>
+                                            </form>
+                                        </div>
+
+                                        <!-- Edit Role Modal -->
+                                        <div class="modal fade" id="roleModal{{ u.id }}" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog modal-sm modal-dialog-centered">
+                                                <div class="modal-content p-4">
+                                                    <h5 class="fw-bold mb-3">Assign Role</h5>
+                                                    <form action="{{ url_for('admin.update_user_role', user_id=u.id) }}" method="POST">
+                                                        <div class="mb-3">
+                                                            <label class="form-label text-muted fs-8">Select role for {{ u.username }}</label>
+                                                            <select name="role" class="form-select admin-input w-100">
+                                                                <option value="candidate" {% if u.role == 'candidate' %}selected{% endif %}>Candidate</option>
+                                                                <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Admin</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="d-flex justify-content-end gap-2">
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                                                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3">Assign</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <span class="text-muted fs-8 italic">Self</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <!-- Empty State -->
+                <div id="usersEmptyState" class="text-center py-5 d-none text-muted">
+                    <i data-lucide="users-2" class="mx-auto mb-3" style="width: 48px; height: 48px; color:#9CA3AF;"></i>
+                    <h5 class="fw-bold">No Users Found</h5>
+                    <p class="fs-8">Try adjusting your filters or search terms.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column (30% width) -->
+    <div class="col-12 col-lg-4">
+        <!-- Recent Activity Feed -->
+        <div class="admin-card mb-4" id="activity-section">
+            <h4 class="fw-bold mb-3 heading-font" style="font-size:1.25rem;"><i data-lucide="history" class="text-primary me-2 d-inline" style="width:20px; vertical-align:middle;"></i> Recent Activity</h4>
+            
+            {% if audit_logs or users %}
+                <div class="d-flex flex-column gap-3 scrollable-y" style="max-height: 420px; overflow-y: auto; padding-right: 4px;">
+                    {% set activity_count = namespace(value=0) %}
+                    
+                    {# Dynamic Admin Log Entries #}
+                    {% for log in audit_logs %}
+                        {% set activity_count.value = activity_count.value + 1 %}
+                        <div class="d-flex gap-3">
+                            <div class="flex-shrink-0 bg-light rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                🛡️
+                            </div>
+                            <div>
+                                <p class="mb-0 fs-8 fw-semibold">{{ log.admin.username }}</p>
+                                <p class="mb-0 text-muted fs-9">{{ log.action }}</p>
+                                <span class="fs-9 text-muted d-block mt-1">{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+
+                    {# Recent Registrations #}
+                    {% for user in users | sort(attribute='created_at', reverse=true) %}
+                        {% if loop.index <= 5 %}
+                            {% set activity_count.value = activity_count.value + 1 %}
+                            <div class="d-flex gap-3">
+                                <div class="flex-shrink-0 bg-light rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                    👤
+                                </div>
+                                <div>
+                                    <p class="mb-0 fs-8 fw-semibold">User Registered</p>
+                                    <p class="mb-0 text-muted fs-9">{{ user.username }} registered on platform.</p>
+                                    <span class="fs-9 text-muted d-block mt-1">{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i data-lucide="clipboard-list" class="mx-auto mb-3" style="width: 48px; height: 48px;"></i>
+                    <p class="mb-0">No activities yet.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Question Bank Metrics Overview -->
+        <div class="admin-card" id="analytics-section">
+            <h4 class="fw-bold mb-4 heading-font" style="font-size:1.25rem;"><i data-lucide="pie-chart" class="text-primary me-2 d-inline" style="width:20px; vertical-align:middle;"></i> Question Bank Overview</h4>
+            
+            <div class="d-flex flex-column gap-3">
+                <!-- Programming Category (Python, Java, etc.) -->
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-semibold fs-8">Programming</span>
+                        <span class="text-muted fs-8">{{ category_stats.programming or 0 }}</span>
+                    </div>
+                    <div class="progress" style="height: 6px; background-color:#E5E7EB;">
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: {% if questions_count > 0 %}{{ (category_stats.programming or 0) / questions_count * 100 }}{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+
+                <!-- Python -->
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-semibold fs-8">Python</span>
+                        <span class="text-muted fs-8">{{ category_stats.python or 0 }}</span>
+                    </div>
+                    <div class="progress" style="height: 6px; background-color:#E5E7EB;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {% if questions_count > 0 %}{{ (category_stats.python or 0) / questions_count * 100 }}{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+
+                <!-- Java -->
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-semibold fs-8">Java</span>
+                        <span class="text-muted fs-8">{{ category_stats.java or 0 }}</span>
+                    </div>
+                    <div class="progress" style="height: 6px; background-color:#E5E7EB;">
+                        <div class="progress-bar bg-info" role="progressbar" style="width: {% if questions_count > 0 %}{{ (category_stats.java or 0) / questions_count * 100 }}{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+
+                <!-- HR -->
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-semibold fs-8">HR / Behavioral</span>
+                        <span class="text-muted fs-8">{{ category_stats.hr or 0 }}</span>
+                    </div>
+                    <div class="progress" style="height: 6px; background-color:#E5E7EB;">
+                        <div class="progress-bar bg-warning" role="progressbar" style="width: {% if questions_count > 0 %}{{ (category_stats.hr or 0) / questions_count * 100 }}{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+
+                <!-- AI -->
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-semibold fs-8">AI / ML</span>
+                        <span class="text-muted fs-8">{{ category_stats.ai or 0 }}</span>
+                    </div>
+                    <div class="progress" style="height: 6px; background-color:#E5E7EB;">
+                        <div class="progress-bar bg-danger" role="progressbar" style="width: {% if questions_count > 0 %}{{ (category_stats.ai or 0) / questions_count * 100 }}{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <a href="{{ url_for('admin.manage_questions') }}" class="btn btn-outline-primary w-100 rounded-pill btn-sm mt-4">
+                Manage Question Bank
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Assign Role Modal -->
+<div class="modal fade" id="bulkRoleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content p-4">
+            <h5 class="fw-bold mb-3">Bulk Assign Role</h5>
+            <div class="mb-3">
+                <label class="form-label text-muted fs-8">Select role for all selected users</label>
+                <select id="bulkRoleSelect" class="form-select admin-input w-100">
+                    <option value="candidate">Candidate</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" onclick="triggerBulkRoleAssignment()">Apply</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Form helper for bulk submissions -->
+<form id="bulkActionForm" action="{{ url_for('admin.users_bulk_action') }}" method="POST" style="display:none;">
+    <input type="hidden" name="user_ids" id="bulkActionUserIds">
+    <input type="hidden" name="action" id="bulkActionType">
+    <input type="hidden" name="role" id="bulkActionRole">
+</form>
+
+<script>
+    // Client-side instant filtering & search logic
+    const searchInput = document.getElementById('userSearch');
+    const globalSearchInput = document.getElementById('globalSearch');
+    const roleFilter = document.getElementById('userRoleFilter');
+    const statusFilter = document.getElementById('userStatusFilter');
+    const createdFilter = document.getElementById('userCreatedFilter');
+    const userRows = document.querySelectorAll('.user-row');
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const userCheckboxes = document.querySelectorAll('.user-checkbox');
+    const bulkActionsBar = document.getElementById('bulkActionsBar');
+    const selectedCountSpan = document.getElementById('selectedCount');
+
+    function performFiltering() {
+        const query = searchInput.value.toLowerCase() || globalSearchInput.value.toLowerCase();
+        const roleVal = roleFilter.value;
+        const statusVal = statusFilter.value;
+        const createdVal = createdFilter.value;
+
+        let visibleCount = 0;
+
+        userRows.forEach(row => {
+            const username = row.dataset.username;
+            const email = row.dataset.email;
+            const role = row.dataset.role;
+            const status = row.dataset.status;
+            const createdDays = parseInt(row.dataset.createdDays || '100');
+
+            const matchesQuery = username.includes(query) || email.includes(query);
+            const matchesRole = !roleVal || role === roleVal;
+            const matchesStatus = !statusVal || status === statusVal;
+            
+            let matchesCreated = true;
+            if (createdVal === 'today') {
+                matchesCreated = createdDays <= 0;
+            } else if (createdVal === 'week') {
+                matchesCreated = createdDays <= 7;
+            } else if (createdVal === 'month') {
+                matchesCreated = createdDays <= 30;
+            }
+
+            if (matchesQuery && matchesRole && matchesStatus && matchesCreated) {
+                row.classList.remove('d-none');
+                visibleCount++;
+            } else {
+                row.classList.add('d-none');
+            }
+        });
+
+        const emptyState = document.getElementById('usersEmptyState');
+        const usersTable = document.getElementById('usersTable');
+        if (visibleCount === 0) {
+            emptyState.classList.remove('d-none');
+            usersTable.classList.add('d-none');
+        } else {
+            emptyState.classList.add('d-none');
+            usersTable.classList.remove('d-none');
+        }
+    }
+
+    searchInput.addEventListener('input', performFiltering);
+    globalSearchInput.addEventListener('input', (e) => {
+        searchInput.value = e.target.value;
+        performFiltering();
+    });
+    roleFilter.addEventListener('change', performFiltering);
+    statusFilter.addEventListener('change', performFiltering);
+    createdFilter.addEventListener('change', performFiltering);
+
+    // select All & Bulk Actions handler
+    selectAllCheckbox.addEventListener('change', function() {
+        userCheckboxes.forEach(cb => {
+            const row = cb.closest('tr');
+            if (!row.classList.contains('d-none')) {
+                cb.checked = selectAllCheckbox.checked;
+            }
+        });
+        updateBulkActionsBar();
+    });
+
+    userCheckboxes.forEach(cb => {
+        cb.addEventListener('change', updateBulkActionsBar);
+    });
+
+    function updateBulkActionsBar() {
+        const checkedBoxes = document.querySelectorAll('.user-checkbox:checked');
+        const count = checkedBoxes.length;
+        selectedCountSpan.innerText = count;
+
+        if (count > 0) {
+            bulkActionsBar.classList.remove('d-none');
+            bulkActionsBar.classList.add('d-flex');
+        } else {
+            bulkActionsBar.classList.remove('d-flex');
+            bulkActionsBar.classList.add('d-none');
+        }
+    }
+
+    function getSelectedUserIds() {
+        const checkedBoxes = document.querySelectorAll('.user-checkbox:checked');
+        return Array.from(checkedBoxes).map(cb => cb.value);
+    }
+
+    function triggerBulkAction(action) {
+        if (!confirm(`Are you sure you want to perform bulk '${action}' action on selected users?`)) {
+            return;
+        }
+        const ids = getSelectedUserIds();
+        document.getElementById('bulkActionUserIds').value = JSON.stringify(ids);
+        document.getElementById('bulkActionType').value = action;
+        document.getElementById('bulkActionForm').submit();
+    }
+
+    function triggerBulkRoleAssignment() {
+        const ids = getSelectedUserIds();
+        const role = document.getElementById('bulkRoleSelect').value;
+        document.getElementById('bulkActionUserIds').value = JSON.stringify(ids);
+        document.getElementById('bulkActionType').value = 'assign_role';
+        document.getElementById('bulkActionRole').value = role;
+        document.getElementById('bulkActionForm').submit();
+    }
+
+    function exportSelectedUsers() {
+        const ids = getSelectedUserIds();
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = "{{ url_for('admin.users_bulk_action') }}";
+        
+        const idsInput = document.createElement('input');
+        idsInput.type = 'hidden';
+        idsInput.name = 'user_ids';
+        idsInput.value = JSON.stringify(ids);
+        
+        const actionInput = document.createElement('input');
+        actionInput.type = 'hidden';
+        actionInput.name = 'action';
+        actionInput.value = 'export';
+        
+        form.appendChild(idsInput);
+        form.appendChild(actionInput);
+        document.body.appendChild(form);
+        form.submit();
+    }
+</script>
+{% endblock %}

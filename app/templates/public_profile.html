@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile_user.username }} - Professional Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center mb-4">
+    <div class="col-lg-8">
+        <!-- Main Public Profile Card -->
+        <div class="glass-card p-5 border border-1 text-center position-relative overflow-hidden mb-4">
+            <div class="glow-sphere glow-1" style="width: 200px; height: 200px; filter: blur(50px); top: 5%; left: 35%;"></div>
+            
+            <!-- Avatar Display -->
+            <div class="avatar-wrapper rounded-circle overflow-hidden border border-4 border-primary mx-auto mb-3" style="width: 140px; height: 140px; background: rgba(255,255,255,0.05);">
+                <img src="{% if profile_user.profile_pic %}{{ profile_user.profile_pic }}{% else %}/static/images/default_avatar.png{% endif %}" 
+                     alt="Avatar" class="w-100 h-100 object-fit-cover">
+            </div>
+            
+            <h2 class="fw-bold heading-font mb-1 text-gradient">{{ profile_user.username }}</h2>
+            <p class="text-primary fs-6 mb-2"><i class="fa-solid fa-briefcase me-1"></i> {{ profile_user.current_role or "Aspiring Professional" }}</p>
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1.5 fs-7 mb-4">
+                <i class="fa-solid fa-graduation-cap me-1"></i> {{ profile_user.degree or "Degree Pending" }}
+            </span>
+
+            <!-- Short Bio / Summary -->
+            <div class="mt-2 mb-4 text-start">
+                <h5 class="fw-bold heading-font border-bottom pb-2 mb-3 text-center text-md-start"><i class="fa-solid fa-circle-user text-primary me-2"></i> Biography</h5>
+                <p class="text-muted whitespace-pre-wrap fs-7 leading-relaxed px-2">
+                    {% if profile_user.bio %}{{ profile_user.bio }}{% else %}No biography written yet.{% endif %}
+                </p>
+            </div>
+
+            <!-- Details Matrix -->
+            <div class="row g-4 text-start">
+                <div class="col-md-6">
+                    <h5 class="fw-bold heading-font border-bottom pb-2 mb-3"><i class="fa-solid fa-id-card text-primary me-2"></i> Professional Overview</h5>
+                    <div class="mb-2 fs-7"><span class="text-muted w-100 d-inline-block" style="max-width: 120px;">Current Status:</span> <strong>{% if profile_user.current_role %}{{ profile_user.current_role }} at {{ profile_user.company or "N/A" }}{% else %}N/A{% endif %}</strong></div>
+                    <div class="mb-2 fs-7"><span class="text-muted w-100 d-inline-block" style="max-width: 120px;">Experience:</span> <strong>{{ profile_user.experience or "0" }} Years</strong></div>
+                    <div class="mb-2 fs-7"><span class="text-muted w-100 d-inline-block" style="max-width: 120px;">Location:</span> <strong>{{ profile_user.location or "Not specified" }}</strong></div>
+                    <div class="mb-2 fs-7"><span class="text-muted w-100 d-inline-block" style="max-width: 120px;">Languages:</span> 
+                        <strong>
+                            {% if languages %}
+                                {{ languages|join(', ') }}
+                            {% else %}
+                                Not specified
+                            {% endif %}
+                        </strong>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <h5 class="fw-bold heading-font border-bottom pb-2 mb-3"><i class="fa-solid fa-graduation-cap text-primary me-2"></i> Academic details</h5>
+                    <div class="mb-2 fs-7"><span class="text-muted w-100 d-inline-block" style="max-width: 120px;">University:</span> <strong>{{ profile_user.college or "N/A" }}</strong></div>
+                    <div class="mb-2 fs-7"><span class="text-muted w-100 d-inline-block" style="max-width: 120px;">Degree:</span> <strong>{{ profile_user.degree or "N/A" }}</strong></div>
+                    <div class="mb-2 fs-7"><span class="text-muted w-100 d-inline-block" style="max-width: 120px;">Branch:</span> <strong>{{ profile_user.branch or "N/A" }}</strong></div>
+                    <div class="mb-2 fs-7"><span class="text-muted w-100 d-inline-block" style="max-width: 120px;">Grad Year:</span> <strong>{{ profile_user.graduation_year or "N/A" }}</strong></div>
+                </div>
+            </div>
+
+            <!-- Skills Chip Container -->
+            <div class="mt-4 text-start">
+                <h5 class="fw-bold heading-font border-bottom pb-2 mb-3"><i class="fa-solid fa-laptop-code text-primary me-2"></i> Verified Skills Inventory</h5>
+                <div class="d-flex flex-wrap gap-2 px-2">
+                    {% if skills %}
+                        {% for skill in skills %}
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1.5 fs-8">{{ skill }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted fs-7">No skills specified yet.</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Achievement Highlights -->
+            <div class="row g-3 mt-4">
+                <div class="col-md-6">
+                    <div class="p-3 bg-glass border border-secondary rounded text-center">
+                        <span class="fs-8 text-muted d-block uppercase-track">Interviews Completed</span>
+                        <h3 class="fw-black mb-0 text-gradient mt-1">{{ interviews_completed }}</h3>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-3 bg-glass border border-secondary rounded text-center">
+                        <span class="fs-8 text-muted d-block uppercase-track">Average Mock Score</span>
+                        <h3 class="fw-black mb-0 text-gradient mt-1">{{ avg_score }}%</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Social handles and Actions -->
+            <div class="mt-5 border-top pt-4 d-flex justify-content-center flex-wrap gap-3">
+                {% if profile_user.linkedin %}
+                    <a href="{{ profile_user.linkedin }}" target="_blank" class="btn btn-outline-primary rounded-pill px-4 py-2 fs-7">
+                        <i class="fa-brands fa-linkedin me-2"></i> LinkedIn
+                    </a>
+                {% endif %}
+                {% if profile_user.github %}
+                    <a href="{{ profile_user.github }}" target="_blank" class="btn btn-outline-primary rounded-pill px-4 py-2 fs-7">
+                        <i class="fa-brands fa-github me-2"></i> GitHub
+                    </a>
+                {% endif %}
+                {% if profile_user.portfolio %}
+                    <a href="{{ profile_user.portfolio }}" target="_blank" class="btn btn-outline-primary rounded-pill px-4 py-2 fs-7">
+                        <i class="fa-solid fa-globe me-2"></i> Portfolio
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,525 @@
+{% extends "base.html" %}
+
+{% block title %}Resume Comparison 2.0{% endblock %}
+
+{% block head %}
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+    /* Spacings and card structures */
+    .compare-title {
+        font-size: 30px !important;
+        font-weight: 700;
+    }
+    .compare-heading {
+        font-size: 22px !important;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+    .compare-label {
+        font-size: 15px !important;
+        font-weight: 500;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+    }
+    .compare-body {
+        font-size: 14px !important;
+    }
+    
+    /* Premium SaaS card overrides */
+    body.light-theme .premium-card {
+        background: #ffffff !important;
+        border: 1px solid #E5E7EB !important;
+        border-radius: 16px !important;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06) !important;
+        padding: 24px !important;
+        transition: transform 250ms ease, box-shadow 250ms ease;
+    }
+    body.light-theme .premium-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08) !important;
+    }
+    
+    body.dark-theme .premium-card {
+        background: var(--bg-glass) !important;
+        border: 1px solid var(--border-glass) !important;
+        border-radius: 16px !important;
+        box-shadow: var(--card-shadow);
+        padding: 24px !important;
+        backdrop-filter: blur(14px);
+        transition: transform 250ms ease, box-shadow 250ms ease;
+    }
+    body.dark-theme .premium-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(59, 130, 246, 0.3);
+    }
+
+    /* Skills segment badges */
+    .badge-common {
+        background: rgba(16, 185, 129, 0.1) !important;
+        color: #10B981 !important;
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        border-radius: 20px;
+        padding: 6px 12px;
+        font-size: 13px;
+        display: inline-block;
+        margin: 4px;
+    }
+    .badge-only-a {
+        background: rgba(37, 99, 235, 0.1) !important;
+        color: #2563EB !important;
+        border: 1px solid rgba(37, 99, 235, 0.2);
+        border-radius: 20px;
+        padding: 6px 12px;
+        font-size: 13px;
+        display: inline-block;
+        margin: 4px;
+    }
+    .badge-only-b {
+        background: rgba(107, 114, 128, 0.1) !important;
+        color: #6B7280 !important;
+        border: 1px solid rgba(107, 114, 128, 0.2);
+        border-radius: 20px;
+        padding: 6px 12px;
+        font-size: 13px;
+        display: inline-block;
+        margin: 4px;
+    }
+    body.dark-theme .badge-only-b {
+        color: var(--text-muted) !important;
+    }
+
+    /* Side-by-side circular indicators */
+    .compare-dial-wrapper {
+        width: 110px;
+        height: 110px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+    }
+    .compare-dial-svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform: rotate(-90deg);
+    }
+
+    /* Highlights for comparison matrix */
+    .highlight-winner {
+        background: rgba(16, 185, 129, 0.05);
+        font-weight: 600;
+        color: #10B981 !important;
+    }
+
+    .pulse-load {
+        animation: pulseEffect 1.5s infinite ease-in-out;
+    }
+    @keyframes pulseEffect {
+        0%, 100% { opacity: 0.6; }
+        50% { opacity: 1; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    
+    <!-- PAGE HEADER -->
+    <div class="premium-card mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="p-2 bg-primary-subtle text-primary rounded-3">
+                <i data-lucide="scale" class="fs-2" style="width:32px; height:32px;"></i>
+            </div>
+            <div>
+                <h1 class="compare-title heading-font mb-1">📄 Resume Comparison</h1>
+                <p class="text-primary fw-medium mb-1">Side-by-Side Resume Compatibility Comparison</p>
+                <p class="text-muted mb-0 compare-body">Compare two resumes and identify which one performs better. Analyze ATS score, skills, keywords, and overall resume quality.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- SELECTION CONTAINER -->
+    <div class="premium-card mb-4">
+        <form id="compareForm" method="POST" action="{{ url_for('candidate.resume_compare') }}" onsubmit="runCompareAnalysis(event)">
+            <div class="row g-4 align-items-center">
+                <!-- Resume A select card -->
+                <div class="col-md-5">
+                    <div class="p-3 bg-light bg-opacity-25 border border-light-subtle rounded-4">
+                        <label class="compare-label d-block mb-2">Resume Version A</label>
+                        <select name="resume_a" id="selectResumeA" class="form-select glass-input profile-small-text" onchange="syncResumeDials()">
+                            {% for r in resumes %}
+                                <option value="{{ r.id }}" data-score="{{ r.resume_score }}" data-label="{{ r.label }}" {% if resume_a and r.id == resume_a.id %}selected{% endif %}>{{ r.label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="mt-2 text-muted profile-small-text">
+                            <i data-lucide="check-circle" class="text-success d-inline" style="width:12px; height:12px; margin-right:4px;"></i> Uploaded Status Active
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- VS indicator -->
+                <div class="col-md-2 text-center">
+                    <span class="badge bg-secondary rounded-circle px-3 py-2 fs-7">VS</span>
+                </div>
+                
+                <!-- Resume B select card -->
+                <div class="col-md-5">
+                    <div class="p-3 bg-light bg-opacity-25 border border-light-subtle rounded-4">
+                        <label class="compare-label d-block mb-2">Resume Version B</label>
+                        <select name="resume_b" id="selectResumeB" class="form-select glass-input profile-small-text" onchange="syncResumeDials()">
+                            {% for r in resumes %}
+                                <option value="{{ r.id }}" data-score="{{ r.resume_score }}" data-label="{{ r.label }}" {% if resume_b and r.id == resume_b.id %}selected{% endif %}>{{ r.label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="mt-2 text-muted profile-small-text">
+                            <i data-lucide="check-circle" class="text-success d-inline" style="width:12px; height:12px; margin-right:4px;"></i> Uploaded Status Active
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Submit Action Button -->
+                <div class="col-12 text-center mt-3">
+                    <button type="submit" id="compareSubmitBtn" class="btn btn-profile-primary rounded-pill px-5 py-2.5 fs-6" style="height:50px;">
+                        <span id="compareBtnSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                        <span id="compareBtnText"><i data-lucide="bar-chart-3" class="me-1 d-inline" style="width:18px;"></i> Compare Resumes</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+        
+        <!-- Sequential AI loader -->
+        <div id="compareLoaderSection" class="mt-4 p-4 border border-light-subtle rounded-4 bg-light bg-opacity-25 d-none">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2"><span class="spinner-border spinner-border-sm text-primary"></span> 🤖 AI Comparing Resumes...</h5>
+            <div class="d-flex flex-column gap-2" id="loaderStepsList">
+                <div id="step-read-a" class="text-muted compare-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Reading Resume A</div>
+                <div id="step-read-b" class="text-muted compare-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Reading Resume B</div>
+                <div id="step-skills" class="text-muted compare-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Comparing Skills</div>
+                <div id="step-ats" class="text-muted compare-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Checking ATS Score</div>
+                <div id="step-insights" class="text-muted compare-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Generating AI Insights</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPARISON RESULTS -->
+    {% if compared %}
+    <div id="compareResultsDashboard" class="row g-4 animate-fade-in">
+        
+        <!-- OVERALL WINNER -->
+        <div class="col-lg-12">
+            <div class="premium-card bg-success bg-opacity-5 border border-success border-opacity-15">
+                <div class="row align-items-center g-3">
+                    <div class="col-md-8">
+                        <span class="badge bg-success text-white rounded-pill px-3 py-1.5 mb-2"><i data-lucide="award" class="d-inline me-1" style="width:14px; height:14px;"></i> Better Resume</span>
+                        <h3 class="fw-bold text-success mb-1" id="winnerLabel">🏆 Resume {{ results.winner_letter }} Wins</h3>
+                        <p class="profile-small-text text-muted mb-0">Version A is recommended because it has a better ATS alignment and deeper technical coverage.</p>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <div class="d-inline-flex flex-column text-center bg-white p-3 rounded-4 border">
+                            <span class="profile-small-text text-muted d-block">Overall Score</span>
+                            <span class="fw-bold text-success" style="font-size: 34px;">{{ results.winner_score }}%</span>
+                            <span class="profile-small-text text-muted">VS {{ results.loser_score }}%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCORE COMPARISON CIRCULAR DIALS -->
+        <div class="col-lg-4">
+            <div class="premium-card text-center h-100 d-flex flex-column justify-content-center">
+                <h4 class="jobmatch-heading mb-4">Score Comparison</h4>
+                
+                <div class="row g-3 align-items-center">
+                    <!-- Dial A -->
+                    <div class="col-6">
+                        <div class="compare-dial-wrapper mb-2">
+                            <svg class="compare-dial-svg" width="110" height="110" viewBox="0 0 36 36">
+                                <path stroke-width="2.5" stroke="#e2e8f0" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" opacity="0.2"/>
+                                <path stroke-width="3.5" stroke="#2563EB" stroke-linecap="round" stroke-dasharray="{{ results.score_a }}, 100" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                            </svg>
+                            <span class="fw-bold text-primary fs-4">{{ results.score_a }}%</span>
+                        </div>
+                        <span class="profile-small-text fw-semibold text-main d-block">Resume A</span>
+                    </div>
+                    
+                    <!-- Dial B -->
+                    <div class="col-6">
+                        <div class="compare-dial-wrapper mb-2">
+                            <svg class="compare-dial-svg" width="110" height="110" viewBox="0 0 36 36">
+                                <path stroke-width="2.5" stroke="#e2e8f0" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" opacity="0.2"/>
+                                <path stroke-width="3.5" stroke="#8b5cf6" stroke-linecap="round" stroke-dasharray="{{ results.score_b }}, 100" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                            </svg>
+                            <span class="fw-bold text-accent fs-4" style="color:#8b5cf6;">{{ results.score_b }}%</span>
+                        </div>
+                        <span class="profile-small-text fw-semibold text-main d-block">Resume B</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SIDE-BY-SIDE MATRIX TABLE -->
+        <div class="col-lg-8">
+            <div class="premium-card h-100">
+                <h4 class="jobmatch-heading mb-3">Feature Comparison</h4>
+                
+                <div class="table-responsive">
+                    <table class="table align-middle text-main profile-small-text mb-0">
+                        <thead>
+                            <tr class="text-muted border-bottom">
+                                <th>Feature</th>
+                                <th>Resume A</th>
+                                <th>Resume B</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="fw-medium">ATS Score</td>
+                                <td class="{% if results.score_a >= results.score_b %}highlight-winner{% endif %}">✅ {{ results.score_a }}%</td>
+                                <td class="{% if results.score_b > results.score_a %}highlight-winner{% endif %}">{% if results.score_b > results.score_a %}✅ {% endif %}{{ results.score_b }}%</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-medium">Skills Count</td>
+                                <td class="{% if results.skills_a_count >= results.skills_b_count %}highlight-winner{% endif %}">{{ results.skills_a_count }} Keywords</td>
+                                <td class="{% if results.skills_b_count > results.skills_a_count %}highlight-winner{% endif %}">{{ results.skills_b_count }} Keywords</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-medium">Projects Count</td>
+                                <td class="{% if results.projects_a >= results.projects_b %}highlight-winner{% endif %}">{{ results.projects_a }} Projects</td>
+                                <td class="{% if results.projects_b > results.projects_a %}highlight-winner{% endif %}">{{ results.projects_b }} Projects</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-medium">Certifications</td>
+                                <td class="{% if results.certs_a >= results.certs_b %}highlight-winner{% endif %}">{{ results.certs_a }} Listed</td>
+                                <td class="{% if results.certs_b > results.certs_a %}highlight-winner{% endif %}">{{ results.certs_b }} Listed</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-medium">Experience</td>
+                                <td class="{% if results.exp_a >= results.exp_b %}highlight-winner{% endif %}">{{ results.exp_a }} Years</td>
+                                <td class="{% if results.exp_b > results.exp_a %}highlight-winner{% endif %}">{{ results.exp_b }} Years</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-medium">Formatting Issues</td>
+                                <td class="{% if results.issues_a_count <= results.issues_b_count %}highlight-winner{% endif %}">{{ results.issues_a_count }} Warnings</td>
+                                <td class="{% if results.issues_b_count < results.issues_a_count %}highlight-winner{% endif %}">{{ results.issues_b_count }} Warnings</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SKILLS COMPARISON PANELS -->
+        <div class="col-lg-12">
+            <div class="premium-card">
+                <h4 class="jobmatch-heading mb-4">Skills Comparison</h4>
+                
+                <div class="row g-4">
+                    <!-- Common skills -->
+                    <div class="col-md-4 border-end border-light-subtle">
+                        <h6 class="fw-bold text-success mb-2"><i data-lucide="check-circle" class="d-inline me-1 text-success" style="width:14px; height:14px;"></i> Common Skills</h6>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for s in results.common_skills %}
+                                <span class="badge-common">{{ s }}</span>
+                            {% else %}
+                                <span class="text-muted profile-small-text">No common skills.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Unique Resume A -->
+                    <div class="col-md-4 border-end border-light-subtle">
+                        <h6 class="fw-bold text-primary mb-2"><i data-lucide="sparkles" class="d-inline me-1 text-primary" style="width:14px; height:14px;"></i> Only Resume A</h6>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for s in results.only_a %}
+                                <span class="badge-only-a">{{ s }}</span>
+                            {% else %}
+                                <span class="text-muted profile-small-text">No unique skills in A.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Unique Resume B -->
+                    <div class="col-md-4">
+                        <h6 class="fw-bold text-muted mb-2"><i data-lucide="sparkles" class="d-inline me-1 text-muted" style="width:14px; height:14px;"></i> Only Resume B</h6>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for s in results.only_b %}
+                                <span class="badge-only-b">{{ s }}</span>
+                            {% else %}
+                                <span class="text-muted profile-small-text">No unique skills in B.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STRENGTHS & WEAKNESSES GRID -->
+        <div class="col-md-6">
+            <div class="premium-card h-100">
+                <h4 class="jobmatch-heading mb-3"><i data-lucide="file" class="me-1 text-primary d-inline" style="width:20px;"></i> Resume A Insights</h4>
+                <div class="row g-3">
+                    <div class="col-12 border-bottom border-light-subtle pb-3">
+                        <h6 class="fw-bold text-success profile-small-text mb-2">✅ Strengths</h6>
+                        <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+                            {% for str in results.strengths_a %}
+                                <li class="profile-small-text d-flex align-items-center gap-2"><i data-lucide="check" class="text-success" style="width:14px; height:14px;"></i> {{ str }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div class="col-12">
+                        <h6 class="fw-bold text-danger profile-small-text mb-2">⚠ Weaknesses</h6>
+                        <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+                            {% for wk in results.weaknesses_a %}
+                                <li class="profile-small-text d-flex align-items-center gap-2"><i data-lucide="alert-triangle" class="text-danger" style="width:14px; height:14px;"></i> {{ wk }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="premium-card h-100">
+                <h4 class="jobmatch-heading mb-3"><i data-lucide="file" class="me-1 text-primary d-inline" style="width:20px;"></i> Resume B Insights</h4>
+                <div class="row g-3">
+                    <div class="col-12 border-bottom border-light-subtle pb-3">
+                        <h6 class="fw-bold text-success profile-small-text mb-2">✅ Strengths</h6>
+                        <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+                            {% for str in results.strengths_b %}
+                                <li class="profile-small-text d-flex align-items-center gap-2"><i data-lucide="check" class="text-success" style="width:14px; height:14px;"></i> {{ str }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div class="col-12">
+                        <h6 class="fw-bold text-danger profile-small-text mb-2">⚠ Weaknesses</h6>
+                        <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+                            {% for wk in results.weaknesses_b %}
+                                <li class="profile-small-text d-flex align-items-center gap-2"><i data-lucide="alert-triangle" class="text-danger" style="width:14px; height:14px;"></i> {{ wk }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI RECOMMENDATIONS -->
+        <div class="col-lg-12">
+            <div class="premium-card">
+                <h4 class="jobmatch-heading mb-4"><i data-lucide="sparkles" class="text-primary me-2" style="width:20px; height:20px; display:inline;"></i> AI Recommendations</h4>
+                
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light bg-opacity-25 border border-light-subtle rounded-4 h-100">
+                            <span class="fw-bold text-primary d-block mb-1">Resume A Recommendations</span>
+                            <p class="profile-small-text text-muted mb-3">{{ results.rec_a }}</p>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1 profile-small-text">Est Match Score: +5%</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light bg-opacity-25 border border-light-subtle rounded-4 h-100">
+                            <span class="fw-bold text-accent d-block mb-1" style="color:#7C3AED;">Resume B Recommendations</span>
+                            <p class="profile-small-text text-muted mb-3">{{ results.rec_b }}</p>
+                            <span class="badge bg-accent-subtle text-accent rounded-pill px-2.5 py-1 profile-small-text" style="background:rgba(124,58,237,0.1); color:#7C3AED;">Est Match Score: +8%</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light bg-opacity-25 border border-light-subtle rounded-4 h-100">
+                            <span class="fw-bold text-success d-block mb-1">Universal Suggestion</span>
+                            <p class="profile-small-text text-muted mb-3">Include measurable achievements (e.g. key performance indicators, reduced latencies) in experience logs.</p>
+                            <span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1 profile-small-text">Both Resumes</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ACTION FOOTER BUTTONS -->
+        <div class="col-lg-12">
+            <div class="premium-card text-center d-flex flex-wrap gap-2 justify-content-center">
+                <a href="{{ url_for('candidate.profile') }}" class="btn btn-profile-primary rounded-pill px-4">Improve Resume A</a>
+                <a href="{{ url_for('candidate.profile') }}" class="btn btn-profile-secondary rounded-pill px-4">Improve Resume B</a>
+                <button type="button" class="btn btn-profile-secondary rounded-pill px-4" onclick="window.print()"><i data-lucide="download" class="me-1 d-inline" style="width:14px; height:14px;"></i> Download Report</button>
+            </div>
+        </div>
+
+    </div>
+    
+    {% else %}
+    <!-- EMPTY STATE -->
+    <div class="premium-card text-center py-5 text-muted animate-fade-in">
+        <div class="mb-3 bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center mx-auto" style="width: 72px; height: 72px;">
+            <i data-lucide="scale" style="width:36px; height:36px;"></i>
+        </div>
+        <h5 class="fw-bold text-main mb-2">Resume Comparison Workspace</h5>
+        <p class="profile-small-text max-width-md mx-auto mb-4" style="max-width: 480px;">
+            Select two of your resume versions from the dropdowns above and click "Compare Resumes" to begin. The AI assistant will perform full ATS checks, skills difference sets, and keyword optimization mapping.
+        </p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        lucide.createIcons();
+    });
+
+    function runCompareAnalysis(event) {
+        event.preventDefault();
+        
+        const btnText = document.getElementById('compareBtnText');
+        const spinner = document.getElementById('compareBtnSpinner');
+        const loaderSection = document.getElementById('compareLoaderSection');
+        const submitBtn = document.getElementById('compareSubmitBtn');
+        
+        submitBtn.disabled = true;
+        btnText.innerText = "Comparing...";
+        spinner.classList.remove('d-none');
+        
+        // Scroll to loading list
+        loaderSection.classList.remove('d-none');
+        loaderSection.scrollIntoView({ behavior: 'smooth' });
+        
+        const steps = [
+            { id: 'step-read-a', label: 'Reading Resume A' },
+            { id: 'step-read-b', label: 'Reading Resume B' },
+            { id: 'step-skills', label: 'Comparing Skills' },
+            { id: 'step-ats', label: 'Checking ATS Score' },
+            { id: 'step-insights', label: 'Generating AI Insights' }
+        ];
+        
+        let currentStepIndex = 0;
+        
+        function runNextStep() {
+            if (currentStepIndex > 0) {
+                const prev = steps[currentStepIndex - 1];
+                const prevEl = document.getElementById(prev.id);
+                if (prevEl) {
+                    prevEl.className = "text-success fw-medium mb-2 d-flex align-items-center gap-2";
+                    prevEl.innerHTML = `<i data-lucide="check-circle" style="width:16px; height:16px; color:#10B981;"></i> ${prev.label} ✓`;
+                }
+            }
+            
+            if (currentStepIndex < steps.length) {
+                const curr = steps[currentStepIndex];
+                const currEl = document.getElementById(curr.id);
+                if (currEl) {
+                    currEl.className = "text-primary fw-bold mb-2 d-flex align-items-center gap-2 animate-pulse";
+                    currEl.innerHTML = `<span class="spinner-border spinner-border-sm"></span> ${curr.label}...`;
+                }
+                currentStepIndex++;
+                lucide.createIcons();
+                setTimeout(runNextStep, 800);
+            } else {
+                // Done - submit the form
+                document.getElementById('compareForm').submit();
+            }
+        }
+        
+        runNextStep();
+    }
+</script>
+{% endblock %}
