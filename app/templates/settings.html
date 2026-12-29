@@ -423,8 +423,8 @@
                             <button type="button" id="sendVerifyEmailBtn" class="btn btn-outline-primary btn-sm rounded-pill px-4" onclick="sendVerificationEmail()">
                                 <i data-lucide="mail-check" class="icon-14 me-1"></i> Send Verification Link
                             </button>
-                            {% if not smtp_configured %}
-                                <span class="small text-muted">SMTP is not configured on this server; links are logged to the server console.</span>
+                            {% if not email_configured %}
+                                <span class="small text-muted">Email delivery is not configured. Configure the Resend HTTPS API to send verification links.</span>
                             {% endif %}
                         </div>
                     {% elif current_user.email_verified_at %}
@@ -739,10 +739,10 @@
                     <h2 class="settings-section-title">Notifications</h2>
                     <p class="settings-section-sub">Choose which updates and security alerts you want to receive.</p>
 
-                    {% if not smtp_configured %}
+                    {% if not email_configured %}
                     <div class="settings-notice mb-4">
                         <i data-lucide="info" class="icon-14 me-1"></i>
-                        Email delivery (SMTP) is not currently configured on this server. Your preferences are saved persistently and will apply once SMTP credentials are configured.
+                        Email delivery is not currently configured on this server. Your preferences are saved and will apply once the Resend API is configured.
                     </div>
                     {% endif %}
 
@@ -1192,7 +1192,7 @@
         btn.disabled = true;
         try {
             const data = await apiPostJson('/api/settings/security/verify-email/send', {});
-            showSettingsAlert(data.message, data.smtp_configured === false ? 'warning' : 'success');
+            showSettingsAlert(data.message, data.email_configured === false ? 'warning' : 'success');
         } catch (err) {
             showSettingsAlert(err.message, 'danger');
         } finally {

@@ -54,11 +54,7 @@ def register():
         new_user = User(username=username, email=email)
         new_user.set_password(password)
         
-        # First user registered gets admin role as a convenience, others get candidate
-        if User.query.count() == 0:
-            new_user.role = 'admin'
-        else:
-            new_user.role = 'candidate'
+        new_user.role = 'candidate'
             
         db.session.add(new_user)
         db.session.commit()
@@ -127,7 +123,14 @@ def _finalize_login(user, remember=False, method='password'):
     jwt_token = generate_token(user.id)
     next_url = url_for('admin.admin_dashboard') if user.role == 'admin' else url_for('candidate.dashboard')
     response = make_response(redirect(next_url))
-    response.set_cookie('jwt_token', jwt_token, httponly=True, max_age=3600*24*7 if remember else 3600)
+    response.set_cookie(
+        'jwt_token',
+        jwt_token,
+        httponly=True,
+        secure=current_app.config['SESSION_COOKIE_SECURE'],
+        samesite='Lax',
+        max_age=3600 * 24 * 7 if remember else 3600,
+    )
     return response
 
 @auth_bp.route('/auth/2fa', methods=['GET', 'POST'])
@@ -166,14 +169,19 @@ def verify_2fa():
 
     return render_template('verify_2fa.html')
 
-@auth_bp.route('/logout')
+@auth_bp.route('/logout', methods=['POST'])
 @login_required
 def logout():
     log_security_event(current_user.id, 'logout', 'Signed out of session.', request)
     revoke_current_session()
     logout_user()
     response = make_response(redirect(url_for('auth.login')))
-    response.delete_cookie('jwt_token')
+    response.delete_cookie(
+        'jwt_token',
+        secure=current_app.config['SESSION_COOKIE_SECURE'],
+        httponly=True,
+        samesite='Lax',
+    )
     flash('You have been logged out.', 'info')
     return response
 
@@ -318,7 +326,7 @@ def forgot_password():
             base_url = request.url_root
             send_reset_email(user, token, base_url)
             
-        flash('If that email is registered, we have sent a password reset link to it. Please check your inbox (or console if SMTP is not set up).', 'success')
+        flash('If that email is registered and email delivery is configured, a password reset link has been sent.', 'success')
         return redirect(url_for('auth.login'))
         
     return render_template('forgot_password.html')

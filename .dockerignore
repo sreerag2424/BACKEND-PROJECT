@@ -10,6 +10,8 @@ __pycache__/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 .flaskenv
 
 # Local databases
@@ -18,6 +20,7 @@ __pycache__/
 
 # User uploads
 uploads/
+app/static/uploads/
 
 # IDE files
 .vscode/

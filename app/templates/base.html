@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}AI Interview Coach{% endblock %} - Next-Gen Prep Platform</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -181,7 +182,7 @@
                     <div class="nav-dropdown nav-user-profile">
                         <button class="nav-profile-btn nav-dropdown-trigger" id="userProfileBtn" aria-label="User Profile menu" aria-expanded="false" aria-haspopup="true">
                             {% if current_user.profile_pic %}
-                                <img src="{{ current_user.profile_pic }}" class="nav-avatar" alt="{{ current_user.username }}">
+                                <img src="{{ profile_image_url(current_user) }}" class="nav-avatar" alt="{{ current_user.username }}">
                             {% else %}
                                 <div class="nav-avatar initials-avatar">
                                     {% if current_user.first_name and current_user.last_name %}
@@ -208,7 +209,7 @@
                         <div class="nav-dropdown-menu dropdown-menu-right" role="menu" style="min-width: 240px;">
                             <div class="px-3 py-2 d-flex align-items-center gap-2 border-bottom border-secondary border-opacity-25 mb-1">
                                 {% if current_user.profile_pic %}
-                                    <img src="{{ current_user.profile_pic }}" class="nav-avatar flex-shrink-0" alt="{{ current_user.username }}">
+                                    <img src="{{ profile_image_url(current_user) }}" class="nav-avatar flex-shrink-0" alt="{{ current_user.username }}">
                                 {% else %}
                                     <div class="nav-avatar initials-avatar flex-shrink-0">
                                         {% if current_user.first_name and current_user.last_name %}
@@ -240,10 +241,12 @@
                                 <span>Settings</span>
                             </a>
                             <div class="dropdown-divider-custom"></div>
-                            <a href="{{ url_for('auth.logout') }}" class="dropdown-item-custom text-danger" role="menuitem">
-                                <i data-lucide="log-out" class="dropdown-icon text-danger"></i>
-                                <span>Logout</span>
-                            </a>
+                            <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+                                <button type="submit" class="dropdown-item-custom text-danger border-0 bg-transparent w-100 text-start" role="menuitem">
+                                    <i data-lucide="log-out" class="dropdown-icon text-danger"></i>
+                                    <span>Logout</span>
+                                </button>
+                            </form>
                         </div>
                     </div>
                     
@@ -369,6 +372,36 @@
     <!-- Custom JS -->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script>
+        (() => {
+            const token = document.querySelector('meta[name="csrf-token"]').content;
+            const addCsrfToken = form => {
+                if (!['GET', 'DIALOG'].includes((form.method || 'GET').toUpperCase()) &&
+                    !form.querySelector('input[name="csrf_token"]')) {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'csrf_token';
+                    input.value = token;
+                    form.appendChild(input);
+                }
+            };
+            document.querySelectorAll('form').forEach(addCsrfToken);
+            document.addEventListener('submit', event => addCsrfToken(event.target), true);
+
+            const fetchWithCsrf = window.fetch;
+            window.fetch = (input, init = {}) => {
+                const request = input instanceof Request ? input : null;
+                const url = new URL(request ? request.url : input, window.location.href);
+                const method = (init.method || (request && request.method) || 'GET').toUpperCase();
+                if (url.origin === window.location.origin &&
+                    !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+                    const headers = new Headers(init.headers || (request && request.headers) || {});
+                    headers.set('X-CSRFToken', token);
+                    init = { ...init, headers };
+                }
+                return fetchWithCsrf(input, init);
+            };
+        })();
+
         document.addEventListener("DOMContentLoaded", () => {
             lucide.createIcons();
 

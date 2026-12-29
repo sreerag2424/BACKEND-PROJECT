@@ -1,5 +1,4 @@
 import json
-import os
 import re
 from datetime import datetime, timedelta
 from io import BytesIO
@@ -27,7 +26,8 @@ from app.models import (
     db,
 )
 from app.utils.jwt_auth import decode_token, generate_token
-from app.utils.mail import is_smtp_configured, send_verification_email
+from app.utils.mail import is_email_configured, send_verification_email
+from app.utils.storage import delete_object
 from app.utils.security import (
     build_otpauth_uri,
     check_rate_limit,
@@ -62,12 +62,8 @@ def _verify_reauth(password_input):
     return True, None
 
 
-def _delete_local_file_safe(path):
-    if path and os.path.exists(path):
-        try:
-            os.remove(path)
-        except Exception:
-            pass
+def _delete_stored_file(path):
+    delete_object(path)
 
 
 @settings_bp.route("/settings")
@@ -118,7 +114,7 @@ def settings_page():
         resumes=resumes,
         interview_count=interview_count,
         skills_count=skills_count,
-        smtp_configured=is_smtp_configured(),
+        email_configured=is_email_configured(),
         recovery_codes_left=get_remaining_recovery_count(current_user),
         has_password=bool(current_user.password_hash),
     )
@@ -182,7 +178,7 @@ def update_notification_settings():
     return jsonify({
         "success": True,
         "message": "Notification preferences saved.",
-        "smtp_configured": is_smtp_configured(),
+        "email_configured": is_email_configured(),
     })
 
 
@@ -345,17 +341,15 @@ def send_email_verification():
         return jsonify({"success": False, "error": f"Please wait {retry} seconds before requesting another verification link."}), 429
 
     token = generate_token(f"verify:{current_user.id}", expires_in=86400)
-    sent_via_smtp, ok = send_verification_email(current_user, token, request.url_root)
+    email_configured, ok = send_verification_email(current_user, token, request.url_root)
     if not ok:
-        return jsonify({"success": False, "error": "Failed to send verification email via SMTP. Check mail server settings."}), 500
+        return jsonify({"success": False, "error": "Email delivery failed. Check the Resend API configuration."}), 500
 
     log_security_event(current_user.id, "email_verification_sent", "Requested email verification link.", request)
-    if sent_via_smtp:
-        return jsonify({"success": True, "smtp_configured": True, "message": f"Verification link sent to {current_user.email}."})
     return jsonify({
         "success": True,
-        "smtp_configured": False,
-        "message": "SMTP is not configured on this server. The verification link was printed to the server console for local testing.",
+        "email_configured": email_configured,
+        "message": f"Verification link sent to {current_user.email}.",
     })
 
 
@@ -697,8 +691,11 @@ def clear_all_personal_data():
     # Delete resumes + local files
     resumes = Resume.query.filter_by(user_id=current_user.id).all()
     for r in resumes:
-        _delete_local_file_safe(r.file_path)
+        _delete_stored_file(r.file_path)
         db.session.delete(r)
+    if current_user.profile_pic and current_user.profile_pic.startswith('profiles/'):
+        _delete_stored_file(current_user.profile_pic)
+    current_user.profile_pic = None
 
     # Delete interview history & skills
     for s in InterviewSession.query.filter_by(user_id=current_user.id).all():
@@ -741,7 +738,9 @@ def delete_account_verified():
 
     # Clean up local uploaded resumes
     for r in Resume.query.filter_by(user_id=current_user.id).all():
-        _delete_local_file_safe(r.file_path)
+        _delete_stored_file(r.file_path)
+    if current_user.profile_pic and current_user.profile_pic.startswith('profiles/'):
+        _delete_stored_file(current_user.profile_pic)
 
     username = current_user.username
     revoke_current_session()

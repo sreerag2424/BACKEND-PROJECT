@@ -10,6 +10,8 @@ __pycache__/
 
 # Environment variables (credentials)
 .env
+.env.*
+!.env.example
 .flaskenv
 
 # Local Databases
@@ -18,6 +20,7 @@ __pycache__/
 
 # User Uploads
 uploads/
+app/static/uploads/
 
 # IDE files
 .vscode/
@@ -28,3 +31,4 @@ uploads/
 # Testing/Logs
 .pytest_cache/
 *.log
+coverage.xml

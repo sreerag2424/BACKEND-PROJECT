@@ -2,14 +2,18 @@ import os
 import re
 import json
 import datetime
+import mimetypes
+import tempfile
 import requests
 import docx
+from io import BytesIO
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, current_app, session, send_file
 from flask_login import login_required, logout_user, current_user
 from werkzeug.utils import secure_filename
 from app.models import db, Resume, Skill, UserSkill, InterviewSession, InterviewQuestion, InterviewAnswer
 from app.resume_parser import extract_text, analyze_resume
 from app.nlp_evaluator import evaluate_answer
+from app.utils.storage import delete_object, new_object_key, read_object, store_object
 
 candidate_bp = Blueprint('candidate', __name__)
 
@@ -240,12 +244,7 @@ def resume_delete(resume_id):
         flash('Unauthorized.', 'danger')
         return redirect(url_for('candidate.profile'))
         
-    # Delete local file if it exists
-    if os.path.exists(resume.file_path):
-        try:
-            os.remove(resume.file_path)
-        except Exception:
-            pass
+    delete_object(resume.file_path)
             
     db.session.delete(resume)
     db.session.commit()
@@ -303,7 +302,7 @@ def resume_chat(resume_id):
     elif 'improve' in message_lower or 'suggestion' in message_lower:
         reply = "To improve your resume, I suggest: 1. Quantify achievements with metrics (e.g. 'Improved speed by 20%'). 2. Incorporate action verbs like 'Engineered' or 'Led'. 3. Target your missing skills list."
     else:
-        reply = "Interesting question! To get a customized AI answer, configure your GEMINI_API_KEY in the config file. Locally, I recommend structuring your bullet points around concrete accomplishments."
+        reply = "Interesting question! To get a customized AI answer, ask the deployment administrator to configure GEMINI_API_KEY in the server environment. Locally, I recommend structuring your bullet points around concrete accomplishments."
         
     return jsonify({'response': reply})
 
@@ -1306,9 +1305,8 @@ def resume_builder():
         
         # Save a builder text file path
         filename = f"builder_{current_user.id}_{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}.txt"
-        file_path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
-        with open(file_path, 'w', encoding='utf-8') as f:
-            f.write(compiled_text)
+        file_path = new_object_key('resumes', current_user.id, filename)
+        store_object(file_path, compiled_text.encode('utf-8'), 'text/plain; charset=utf-8')
             
         new_resume = Resume(
             user_id=current_user.id,
@@ -1697,10 +1695,20 @@ def download_raw_resume(resume_id):
     if resume.user_id != current_user.id:
         flash('Unauthorized access.', 'danger')
         return redirect(url_for('candidate.profile'))
-    if not resume.file_path or not os.path.exists(resume.file_path):
+    if not resume.file_path:
         flash('Resume file not found on server.', 'danger')
         return redirect(url_for('candidate.profile'))
-    return send_file(resume.file_path, as_attachment=True, download_name=resume.filename)
+    try:
+        file_data = read_object(resume.file_path)
+    except FileNotFoundError:
+        flash('Resume file not found in storage.', 'danger')
+        return redirect(url_for('candidate.profile'))
+    return send_file(
+        BytesIO(file_data),
+        as_attachment=True,
+        download_name=resume.filename,
+        mimetype=mimetypes.guess_type(resume.filename)[0] or 'application/octet-stream',
+    )
 
 # Maintain legacy mock generator functions unchanged
 def generate_mock_questions(user_id, resume, category, difficulty):
@@ -1994,7 +2002,7 @@ def mentor_ask():
     api_key = current_app.config.get('GEMINI_API_KEY')
     if not api_key:
         return jsonify({
-            'response': "Hello! I am your AI Career Mentor. I'd love to help you prepare. Please note that to activate my full AI potential, your administrator needs to configure the GEMINI_API_KEY. However, based on my general career training, here is a recommendation: When explaining your background, use the STAR format (Situation, Task, Action, Result) to make your accomplishments measurable!"
+            'response': "Hello! I am your AI Career Mentor. I'd love to help you prepare. Please note that to activate my full AI potential, your deployment administrator needs to configure GEMINI_API_KEY as a server environment variable. However, based on my general career training, here is a recommendation: When explaining your background, use the STAR format (Situation, Task, Action, Result) to make your accomplishments measurable!"
         })
         
     profile_context = f"""
@@ -2099,9 +2107,8 @@ def trigger_ai_sync(user):
     if not resume:
         # Create virtual resume path
         filename = "Profile_Resume_Virtual.txt"
-        file_path = os.path.join(current_app.config['UPLOAD_FOLDER'], f"user_{user.id}_virtual.txt")
-        with open(file_path, 'w', encoding='utf-8') as f:
-            f.write(profile_text)
+        file_path = new_object_key('resumes', user.id, 'virtual-profile.txt')
+        store_object(file_path, profile_text.encode('utf-8'), 'text/plain; charset=utf-8')
             
         resume = Resume(
             user_id=user.id,
@@ -2179,7 +2186,11 @@ def api_get_profile():
         'resumeFileName': current_user.resume_filename or '',
         'profileCompletion': current_user.profile_completion or 0,
         'is_public': current_user.is_public,
-        'profileImage': current_user.profile_pic or '',
+        'profileImage': (
+            url_for('candidate.profile_photo', user_id=current_user.id)
+            if current_user.profile_pic and current_user.profile_pic.startswith('profiles/')
+            else current_user.profile_pic or ''
+        ),
         
         # Redesign New Fields
         'firstName': current_user.first_name or '',
@@ -2368,33 +2379,39 @@ def api_update_profile():
 @login_required
 def api_upload_photo():
     # Handles client-cropped Base64 payloads or standard file uploads
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     image_data = data.get('image', '')
-    
-    os.makedirs(os.path.join(current_app.root_path, 'static', 'uploads', 'avatars'), exist_ok=True)
-    
+
     if image_data and image_data.startswith('data:image'):
-        # Parse Base64 Image
+        import base64
         try:
-            import base64
             header, encoded = image_data.split(",", 1)
-            file_data = base64.b64decode(encoded)
-            
-            # Check maximum size 5MB
+            media_type = header[5:].split(";", 1)[0].lower()
+            extension = {
+                'image/jpeg': 'jpg',
+                'image/png': 'png',
+                'image/webp': 'webp',
+            }.get(media_type)
+            if not extension or len(encoded) > 7 * 1024 * 1024:
+                return jsonify({'error': 'Allowed formats: JPG, PNG, WEBP; maximum size is 5MB.'}), 400
+            file_data = base64.b64decode(encoded, validate=True)
             if len(file_data) > 5 * 1024 * 1024:
                 return jsonify({'error': 'Image size exceeds maximum 5MB limit'}), 400
-                
-            filename = f"avatar_{current_user.id}.webp"
-            file_path = os.path.join(current_app.root_path, 'static', 'uploads', 'avatars', filename)
-            with open(file_path, 'wb') as f:
-                f.write(file_data)
-                
-            current_user.profile_pic = f"/static/uploads/avatars/{filename}"
-            current_user.profile_completion = calculate_completion(current_user)
-            db.session.commit()
-            return jsonify({'success': True, 'imageUrl': current_user.profile_pic})
-        except Exception as e:
-            return jsonify({'error': f'Failed to process cropped photo: {e}'}), 500
+        except (ValueError, TypeError):
+            return jsonify({'error': 'Invalid cropped photo data.'}), 400
+
+        old_image = current_user.profile_pic
+        key = new_object_key('profiles', current_user.id, f'avatar.{extension}')
+        store_object(key, file_data, media_type)
+        current_user.profile_pic = key
+        current_user.profile_completion = calculate_completion(current_user)
+        db.session.commit()
+        if old_image and old_image.startswith('profiles/'):
+            delete_object(old_image)
+        return jsonify({
+            'success': True,
+            'imageUrl': url_for('candidate.profile_photo', user_id=current_user.id),
+        })
             
     # Fallback to standard multipart file upload
     if 'photo' in request.files:
@@ -2413,14 +2430,23 @@ def api_upload_photo():
         if size > 5 * 1024 * 1024:
             return jsonify({'error': 'Image size exceeds maximum 5MB limit'}), 400
             
-        filename = f"avatar_{current_user.id}.{ext}"
-        file_path = os.path.join(current_app.root_path, 'static', 'uploads', 'avatars', filename)
-        file.save(file_path)
-        
-        current_user.profile_pic = f"/static/uploads/avatars/{filename}"
+        old_image = current_user.profile_pic
+        filename = f"avatar.{ext}"
+        key = new_object_key('profiles', current_user.id, filename)
+        store_object(
+            key,
+            file.read(),
+            file.mimetype or mimetypes.guess_type(filename)[0] or 'application/octet-stream',
+        )
+        current_user.profile_pic = key
         current_user.profile_completion = calculate_completion(current_user)
         db.session.commit()
-        return jsonify({'success': True, 'imageUrl': current_user.profile_pic})
+        if old_image and old_image.startswith('profiles/'):
+            delete_object(old_image)
+        return jsonify({
+            'success': True,
+            'imageUrl': url_for('candidate.profile_photo', user_id=current_user.id),
+        })
         
     return jsonify({'error': 'No image data or file provided'}), 400
 
@@ -2428,10 +2454,34 @@ def api_upload_photo():
 @candidate_bp.route('/api/profile/photo', methods=['DELETE'])
 @login_required
 def api_delete_photo():
+    old_image = current_user.profile_pic
     current_user.profile_pic = None
     current_user.profile_completion = calculate_completion(current_user)
     db.session.commit()
+    if old_image and old_image.startswith('profiles/'):
+        delete_object(old_image)
     return jsonify({'success': True})
+
+
+@candidate_bp.route('/profile/photo/<int:user_id>')
+def profile_photo(user_id):
+    from app.models import User
+
+    user = User.query.get_or_404(user_id)
+    if not user.profile_pic:
+        return '', 404
+    is_owner = current_user.is_authenticated and current_user.id == user.id
+    is_admin = current_user.is_authenticated and current_user.role == 'admin'
+    if not (is_owner or is_admin or user.is_public):
+        return '', 403
+    try:
+        image_data = read_object(user.profile_pic)
+    except FileNotFoundError:
+        return '', 404
+    mimetype = mimetypes.guess_type(user.profile_pic)[0] or 'application/octet-stream'
+    response = send_file(BytesIO(image_data), mimetype=mimetype, max_age=300)
+    response.headers['Cache-Control'] = 'private, max-age=300'
+    return response
 
 @candidate_bp.route('/api/profile/resume', methods=['POST'])
 @login_required
@@ -2454,12 +2504,24 @@ def api_upload_resume():
     if size > 10 * 1024 * 1024:
         return jsonify({'error': 'Resume file size exceeds 10MB limit'}), 400
         
-    filename = secure_filename(f"user_{current_user.id}_{int(datetime.datetime.utcnow().timestamp())}_{file.filename}")
-    file_path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
-    file.save(file_path)
-    
-    # Parse resume text & analyze
-    text = extract_text(file_path)
+    filename = secure_filename(file.filename) or 'resume.' + ext
+    file_data = file.read()
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix='.' + ext, delete=False) as temporary_file:
+            temp_path = temporary_file.name
+            temporary_file.write(file_data)
+        text = extract_text(temp_path)
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            os.remove(temp_path)
+
+    file_path = new_object_key('resumes', current_user.id, filename)
+    store_object(
+        file_path,
+        file_data,
+        file.mimetype or mimetypes.guess_type(filename)[0] or 'application/octet-stream',
+    )
     analysis = analyze_resume(text, current_user.id)
     
     existing_count = Resume.query.filter_by(user_id=current_user.id).count()
@@ -2624,6 +2686,20 @@ def view_public_profile(user_id):
 @candidate_bp.route('/api/code/run', methods=['POST'])
 @login_required
 def run_code_sandbox():
+    if not current_app.config.get('CODE_EXECUTION_ENABLED'):
+        return jsonify({
+            'success': False,
+            'error': 'Code execution is disabled because no isolated execution service is configured.',
+        }), 503
+
+    sandbox_url = current_app.config.get('JUDGE0_API_URL')
+    sandbox_key = current_app.config.get('JUDGE0_API_KEY')
+    if not sandbox_url or not sandbox_url.startswith('https://') or not sandbox_key:
+        return jsonify({
+            'success': False,
+            'error': 'Configure a private HTTPS Judge0 service and API key before enabling code execution.',
+        }), 503
+
     data = request.get_json() or {}
     language = data.get('language', 'python').lower()
     code = data.get('code', '')
@@ -2648,8 +2724,12 @@ def run_code_sandbox():
     }
     
     try:
-        # Call Judge0 CE public endpoint
-        res = requests.post("https://ce.judge0.com/submissions?wait=true", json=payload, timeout=12)
+        res = requests.post(
+            f"{sandbox_url}/submissions?wait=true",
+            headers={'X-Auth-Token': sandbox_key},
+            json=payload,
+            timeout=12,
+        )
         if res.status_code in [200, 201]:
             result = res.json()
             status_info = result.get('status', {})
@@ -2680,8 +2760,9 @@ def run_code_sandbox():
             })
         else:
             return jsonify({'success': False, 'error': f'Execution sandbox returned status {res.status_code}'}), 500
-    except Exception as e:
-        return jsonify({'success': False, 'error': f'Execution error: {str(e)}'}), 500
+    except requests.RequestException:
+        current_app.logger.exception('Configured code execution service request failed.')
+        return jsonify({'success': False, 'error': 'Execution service request failed.'}), 502
 
 @candidate_bp.route('/api/code/analyze', methods=['POST'])
 @login_required

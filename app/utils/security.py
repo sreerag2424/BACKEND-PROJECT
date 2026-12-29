@@ -98,7 +98,7 @@ def evaluate_password_strength(password):
 # FERNET ENCRYPTION FOR TOTP SECRETS AT REST
 # ==========================================================================
 def _get_fernet():
-    secret = (current_app.config.get("SECRET_KEY") or "dev-fallback-key").encode("utf-8")
+    secret = current_app.config["SECRET_KEY"].encode("utf-8")
     derived = hashlib.sha256(b"mrcoach-totp-key:" + secret).digest()
     key = base64.urlsafe_b64encode(derived)
     return Fernet(key)
@@ -165,7 +165,7 @@ def build_otpauth_uri(email, secret_b32, issuer="Mr.Coach"):
 # ==========================================================================
 def _hash_recovery_code(code):
     normalized = re.sub(r"[^A-Za-z0-9]", "", (code or "").upper())
-    salt = (current_app.config.get("SECRET_KEY") or "dev-fallback-key").encode("utf-8")
+    salt = current_app.config["SECRET_KEY"].encode("utf-8")
     return hmac.new(salt, normalized.encode("utf-8"), hashlib.sha256).hexdigest()
 
 

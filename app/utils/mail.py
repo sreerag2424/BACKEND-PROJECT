@@ -1,25 +1,49 @@
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import requests
 from flask import current_app
+
+
+RESEND_ENDPOINT = 'https://api.resend.com/emails'
+
+
+def _send_email(to_address, subject, html_content, text_content):
+    api_key = current_app.config.get('RESEND_API_KEY')
+    sender = current_app.config.get('MAIL_DEFAULT_SENDER')
+    if not api_key or not sender:
+        current_app.logger.error('Email delivery is unavailable: Resend is not configured.')
+        return False
+
+    try:
+        response = requests.post(
+            RESEND_ENDPOINT,
+            headers={
+                'Authorization': f'Bearer {api_key}',
+                'Content-Type': 'application/json',
+            },
+            json={
+                'from': sender,
+                'to': [to_address],
+                'subject': subject,
+                'html': html_content,
+                'text': text_content,
+            },
+            timeout=15,
+        )
+        response.raise_for_status()
+        return True
+    except requests.RequestException as error:
+        status = getattr(getattr(error, 'response', None), 'status_code', None)
+        current_app.logger.error(
+            'Email API request failed%s.',
+            f' with HTTP {status}' if status else f' ({type(error).__name__})',
+        )
+        return False
 
 def send_reset_email(user, token, base_url):
     """
-    Sends a password reset email to the user with a styled Reset Password button.
-    If mail configurations are missing, it logs the reset link to the console as a developer fallback.
+    Sends a password reset email through the configured HTTPS email API.
     """
     reset_url = f"{base_url.rstrip('/')}/reset-password/{token}"
-    
-    # Check mail configurations
-    mail_server = current_app.config.get('MAIL_SERVER')
-    mail_port = current_app.config.get('MAIL_PORT')
-    mail_username = current_app.config.get('MAIL_USERNAME')
-    mail_password = current_app.config.get('MAIL_PASSWORD')
-    mail_sender = current_app.config.get('MAIL_DEFAULT_SENDER')
-    
-    # Check if SMTP configuration is fully set up
-    is_smtp_configured = all([mail_server, mail_port, mail_username, mail_password])
-    
+
     # HTML Content with a styled button
     html_content = f"""
     <!DOCTYPE html>
@@ -126,72 +150,29 @@ def send_reset_email(user, token, base_url):
     If you did not request a password reset, please ignore this email.
     """
     
-    # Always print/log the reset link as a fallback/developer helper
-    print("\n" + "="*80)
-    print(f"PASSWORD RESET LINK FOR {user.email}:")
-    print(reset_url)
-    print("="*80 + "\n")
-    
-    if not is_smtp_configured:
-        current_app.logger.warning("SMTP is not configured. Reset link printed to stdout above.")
-        return True
-        
-    try:
-        msg = MIMEMultipart('alternative')
-        msg['Subject'] = "Reset Your Password - Mr.Coach"
-        msg['From'] = mail_sender
-        msg['To'] = user.email
-        
-        part1 = MIMEText(text_content, 'plain')
-        part2 = MIMEText(html_content, 'html')
-        msg.attach(part1)
-        msg.attach(part2)
-        
-        # Connect to SMTP server
-        server = smtplib.SMTP(mail_server, mail_port)
-        if current_app.config.get('MAIL_USE_TLS'):
-            server.starttls()
-        server.login(mail_username, mail_password)
-        server.sendmail(mail_sender, [user.email], msg.as_string())
-        server.quit()
-        return True
-    except Exception as e:
-        current_app.logger.error(f"Failed to send reset password email: {str(e)}")
-        print(f"SMTP Error: {str(e)}")
-        return False
+    return _send_email(
+        user.email,
+        'Reset Your Password - Mr.Coach',
+        html_content,
+        text_content,
+    )
 
 
-def is_smtp_configured():
+def is_email_configured():
     return all([
-        current_app.config.get('MAIL_SERVER'),
-        current_app.config.get('MAIL_PORT'),
-        current_app.config.get('MAIL_USERNAME'),
-        current_app.config.get('MAIL_PASSWORD'),
+        current_app.config.get('RESEND_API_KEY'),
+        current_app.config.get('MAIL_DEFAULT_SENDER'),
     ])
 
 
 def send_verification_email(user, token, base_url):
     """
-    Sends an email verification link. Returns (sent_via_smtp: bool, ok: bool).
-    When SMTP is not configured, prints the link to stdout for developer testing
-    and returns (False, True) so the UI can accurately report SMTP status.
+    Sends an email verification link. Returns (configured: bool, ok: bool).
     """
     verify_url = f"{base_url.rstrip('/')}/settings/verify-email/{token}"
 
-    mail_server = current_app.config.get('MAIL_SERVER')
-    mail_port = current_app.config.get('MAIL_PORT')
-    mail_username = current_app.config.get('MAIL_USERNAME')
-    mail_password = current_app.config.get('MAIL_PASSWORD')
-    mail_sender = current_app.config.get('MAIL_DEFAULT_SENDER')
-
-    print("\n" + "=" * 80)
-    print(f"EMAIL VERIFICATION LINK FOR {user.email}:")
-    print(verify_url)
-    print("=" * 80 + "\n")
-
-    if not is_smtp_configured():
-        current_app.logger.warning("SMTP is not configured. Verification link printed to stdout.")
-        return False, True
+    if not is_email_configured():
+        return False, False
 
     html_content = f"""
     <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:16px;">
@@ -206,21 +187,9 @@ def send_verification_email(user, token, base_url):
     """
     text_content = f"Hello {user.username},\n\nVerify your Mr.Coach email by opening:\n{verify_url}\n\nThis link expires in 24 hours.\n"
 
-    try:
-        msg = MIMEMultipart('alternative')
-        msg['Subject'] = "Verify Your Email - Mr.Coach"
-        msg['From'] = mail_sender
-        msg['To'] = user.email
-        msg.attach(MIMEText(text_content, 'plain'))
-        msg.attach(MIMEText(html_content, 'html'))
-
-        server = smtplib.SMTP(mail_server, mail_port, timeout=15)
-        if current_app.config.get('MAIL_USE_TLS'):
-            server.starttls()
-        server.login(mail_username, mail_password)
-        server.sendmail(mail_sender, [user.email], msg.as_string())
-        server.quit()
-        return True, True
-    except Exception as e:
-        current_app.logger.error(f"Failed to send verification email: {str(e)}")
-        return True, False
+    return True, _send_email(
+        user.email,
+        'Verify Your Email - Mr.Coach',
+        html_content,
+        text_content,
+    )

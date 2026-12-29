@@ -2,31 +2,6 @@ import re
 import math
 from collections import Counter
 
-# Try importing sentence-transformers for advanced semantic similarity
-TRANSFORMERS_AVAILABLE = False
-nlp_model = None
-
-try:
-    from sentence_transformers import SentenceTransformer, util
-    # Load a lightweight model
-    nlp_model = SentenceTransformer('all-MiniLM-L6-v2')
-    TRANSFORMERS_AVAILABLE = True
-    print("NLP: sentence-transformers model loaded successfully.")
-except Exception as e:
-    print(f"NLP: sentence-transformers not available or failed to load: {e}. Using robust token-based fallback.")
-
-# Try importing spacy for helper functions like tokenization & lemmatization
-SPACY_AVAILABLE = False
-spacy_nlp = None
-try:
-    import spacy
-    # Try loading small English model
-    spacy_nlp = spacy.load('en_core_web_sm')
-    SPACY_AVAILABLE = True
-    print("NLP: spaCy model loaded successfully.")
-except Exception as e:
-    print(f"NLP: spaCy not available or failed to load: {e}. Using pure Python string operations.")
-
 # Standard stop words list for cleaning text in pure Python fallback
 STOP_WORDS = set([
     'a', 'about', 'above', 'after', 'again', 'against', 'all', 'am', 'an', 'and', 'any', 'are', 'arent', 'as', 'at',
@@ -52,18 +27,8 @@ def clean_and_tokenize(text):
     if not text:
         return []
     
-    if SPACY_AVAILABLE and spacy_nlp:
-        doc = spacy_nlp(text.lower())
-        tokens = [token.lemma_ for token in doc if not token.is_stop and not token.is_punct and token.text.strip()]
-        return tokens
-    else:
-        text = text.lower()
-        # Remove punctuation
-        text = re.sub(r'[^\w\s]', '', text)
-        words = text.split()
-        # Filter stop words
-        tokens = [w for w in words if w not in STOP_WORDS and w.strip()]
-        return tokens
+    text = re.sub(r'[^\w\s]', '', text.lower())
+    return [word for word in text.split() if word not in STOP_WORDS and word.strip()]
 
 def compute_cosine_similarity(vec1, vec2):
     """
@@ -87,7 +52,6 @@ def evaluate_answer(candidate_answer, model_answer, keywords_str):
     Evaluates candidate's answer against model answer and keywords.
     Returns (score, feedback_text).
     """
-    global TRANSFORMERS_AVAILABLE
     if not candidate_answer or not candidate_answer.strip():
         return 0.0, "No response provided. Please attempt the question."
         
@@ -111,33 +75,12 @@ def evaluate_answer(candidate_answer, model_answer, keywords_str):
             
     keyword_score = (len(found_keywords) / len(keywords) * 100.0) if keywords else 100.0
     
-    # 2. Semantic Similarity Score
-    semantic_score = 0.0
-    
-    if TRANSFORMERS_AVAILABLE and nlp_model:
-        try:
-            # Encode sentences to get their embeddings
-            emb1 = nlp_model.encode(candidate_answer, convert_to_tensor=True)
-            emb2 = nlp_model.encode(model_answer, convert_to_tensor=True)
-            
-            # Compute cosine similarity
-            similarity_tensor = util.cos_sim(emb1, emb2)
-            similarity = float(similarity_tensor.item())
-            
-            # Normalize to 0-100 range
-            semantic_score = max(0.0, min(100.0, similarity * 100.0))
-        except Exception as e:
-            print(f"Error computing transformers similarity: {e}. Falling back to token similarity.")
-            TRANSFORMERS_AVAILABLE = False
-            
-    if not TRANSFORMERS_AVAILABLE:
-        # Fallback to Jaccard / Cosine TF Vector Similarity
-        vec1 = Counter(candidate_tokens)
-        vec2 = Counter(model_tokens)
-        
-        cosine_sim = compute_cosine_similarity(vec1, vec2)
-        # Scale to 0-100 and add a little boost for longer explanations that hit keywords
-        semantic_score = min(100.0, cosine_sim * 100.0 + (len(found_keywords) * 2.0))
+    # Lightweight token-frequency cosine similarity replaces the optional model
+    # embeddings while preserving the answer-matching and keyword feedback flow.
+    vec1 = Counter(candidate_tokens)
+    vec2 = Counter(model_tokens)
+    cosine_sim = compute_cosine_similarity(vec1, vec2)
+    semantic_score = min(100.0, cosine_sim * 100.0 + (len(found_keywords) * 2.0))
 
     # 3. Overall Weighted Score (40% Keywords + 60% Semantic Similarity)
     overall_score = (0.4 * keyword_score) + (0.6 * semantic_score)

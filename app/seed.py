@@ -1,22 +1,7 @@
-from app.models import db, Skill, InterviewQuestion, User
+from app.models import db, Skill, InterviewQuestion
 
 def seed_data():
-    # 1. Create Default Users (if they don't exist)
-    admin_user = User.query.filter_by(email='admin@interviewcoach.com').first()
-    if not admin_user:
-        admin = User(username='admin', email='admin@interviewcoach.com', role='admin')
-        admin.set_password('adminpassword')
-        db.session.add(admin)
-        print("Admin user seeded.")
-        
-    candidate_user = User.query.filter_by(email='candidate@interviewcoach.com').first()
-    if not candidate_user:
-        candidate = User(username='candidate', email='candidate@interviewcoach.com', role='candidate')
-        candidate.set_password('candidatepassword')
-        db.session.add(candidate)
-        print("Demo candidate user seeded.")
-
-    # 2. Seed Skills (insert missing standard skills dynamically)
+    # Seed Skills (insert missing standard skills dynamically)
     skills_to_seed = [
         # Programming Languages (20)
         ('Java', 'Programming'), ('Python', 'Programming'), ('JavaScript', 'Programming'), ('TypeScript', 'Programming'),
@@ -132,9 +117,6 @@ def seed_data():
     # 3. Seed Interview Questions (if table is empty or has fewer than 90 questions)
     # We want exactly 10 questions each for: Python, Web Dev, SQL, Engineering, Business, Accounting, Clinical, Aptitude, Behavioral
     if InterviewQuestion.query.count() < 90:
-        # Clear existing questions to avoid conflicts and re-seed cleanly
-        InterviewQuestion.query.delete()
-        
         questions_to_seed = []
         
         # ==========================================
@@ -731,8 +713,11 @@ def seed_data():
             }
         ])
 
-        # Commit all 90 questions to database
+        existing_question_texts = {
+            text for (text,) in db.session.query(InterviewQuestion.text).all()
+        }
         for q_data in questions_to_seed:
-            db.session.add(InterviewQuestion(**q_data))
+            if q_data['text'] not in existing_question_texts:
+                db.session.add(InterviewQuestion(**q_data))
         db.session.commit()
-        print(f"Clean seed completed. Total questions in database: {InterviewQuestion.query.count()}")
+        print(f"Question seed completed. Total questions in database: {InterviewQuestion.query.count()}")
