@@ -159,3 +159,68 @@ def send_reset_email(user, token, base_url):
         current_app.logger.error(f"Failed to send reset password email: {str(e)}")
         print(f"SMTP Error: {str(e)}")
         return False
+
+
+def is_smtp_configured():
+    return all([
+        current_app.config.get('MAIL_SERVER'),
+        current_app.config.get('MAIL_PORT'),
+        current_app.config.get('MAIL_USERNAME'),
+        current_app.config.get('MAIL_PASSWORD'),
+    ])
+
+
+def send_verification_email(user, token, base_url):
+    """
+    Sends an email verification link. Returns (sent_via_smtp: bool, ok: bool).
+    When SMTP is not configured, prints the link to stdout for developer testing
+    and returns (False, True) so the UI can accurately report SMTP status.
+    """
+    verify_url = f"{base_url.rstrip('/')}/settings/verify-email/{token}"
+
+    mail_server = current_app.config.get('MAIL_SERVER')
+    mail_port = current_app.config.get('MAIL_PORT')
+    mail_username = current_app.config.get('MAIL_USERNAME')
+    mail_password = current_app.config.get('MAIL_PASSWORD')
+    mail_sender = current_app.config.get('MAIL_DEFAULT_SENDER')
+
+    print("\n" + "=" * 80)
+    print(f"EMAIL VERIFICATION LINK FOR {user.email}:")
+    print(verify_url)
+    print("=" * 80 + "\n")
+
+    if not is_smtp_configured():
+        current_app.logger.warning("SMTP is not configured. Verification link printed to stdout.")
+        return False, True
+
+    html_content = f"""
+    <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:16px;">
+        <h2 style="color:#2563eb;margin-top:0;">Verify your email address</h2>
+        <p>Hello <strong>{user.username}</strong>,</p>
+        <p>Confirm your email address for your Mr.Coach account by clicking the button below. This link expires in 24 hours.</p>
+        <p style="margin:24px 0;">
+            <a href="{verify_url}" style="background:#2563eb;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600;">Verify Email</a>
+        </p>
+        <p style="font-size:12px;color:#6b7280;word-break:break-all;">Or open: {verify_url}</p>
+    </div>
+    """
+    text_content = f"Hello {user.username},\n\nVerify your Mr.Coach email by opening:\n{verify_url}\n\nThis link expires in 24 hours.\n"
+
+    try:
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = "Verify Your Email - Mr.Coach"
+        msg['From'] = mail_sender
+        msg['To'] = user.email
+        msg.attach(MIMEText(text_content, 'plain'))
+        msg.attach(MIMEText(html_content, 'html'))
+
+        server = smtplib.SMTP(mail_server, mail_port, timeout=15)
+        if current_app.config.get('MAIL_USE_TLS'):
+            server.starttls()
+        server.login(mail_username, mail_password)
+        server.sendmail(mail_sender, [user.email], msg.as_string())
+        server.quit()
+        return True, True
+    except Exception as e:
+        current_app.logger.error(f"Failed to send verification email: {str(e)}")
+        return True, False

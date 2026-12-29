@@ -24,19 +24,20 @@
             </div>
 
             <!-- Key metrics row -->
+            {% set safe_score = session.score if session.score is not none else 0 %}
             <div class="row g-3 py-3 border-top border-bottom mb-4">
                 <div class="col-md-4 text-center border-end">
                     <span class="text-muted fs-8 d-block uppercase-track">Evaluation Score</span>
-                    <h1 class="fw-black text-gradient mb-0 font-monospace">{{ session.score }}%</h1>
+                    <h1 class="fw-black text-gradient mb-0 font-monospace">{{ safe_score }}%</h1>
                 </div>
                 <div class="col-md-4 text-center border-end">
                     <span class="text-muted fs-8 d-block uppercase-track">Performance Rating</span>
                     <h3 class="fw-bold text-success mb-0 mt-2">
-                        {% if session.score >= 85 %}
+                        {% if safe_score >= 85 %}
                             Excellent
-                        {% elif session.score >= 60 %}
+                        {% elif safe_score >= 60 %}
                             Competent
-                        {% elif session.score >= 35 %}
+                        {% elif safe_score >= 35 %}
                             Needs Focus
                         {% else %}
                             Development Area
@@ -62,13 +63,14 @@
         <h4 class="fw-bold mb-4 heading-font"><i class="fa-solid fa-list-check text-gradient me-2"></i> Detailed Performance Breakdown</h4>
         
         {% for ans in session.answers %}
+            {% set ans_score = ans.similarity_score if ans.similarity_score is not none else 0 %}
             <div class="glass-card p-4 border border-1 mb-4 shadow-sm page-break">
                 <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
                     <h5 class="fw-bold mb-0">Question {{ loop.index }}</h5>
                     <div class="d-flex align-items-center">
                         <span class="fs-8 text-muted me-2 font-monospace">Match Rating:</span>
-                        <span class="badge bg-{% if ans.similarity_score >= 80 %}success{% elif ans.similarity_score >= 50 %}warning{% else %}danger{% endif %}-subtle text-{% if ans.similarity_score >= 80 %}success{% elif ans.similarity_score >= 50 %}warning{% else %}danger{% endif %} fw-bold fs-7 font-monospace">
-                            {{ ans.similarity_score }}%
+                        <span class="badge bg-{% if ans_score >= 80 %}success{% elif ans_score >= 50 %}warning{% else %}danger{% endif %}-subtle text-{% if ans_score >= 80 %}success{% elif ans_score >= 50 %}warning{% else %}danger{% endif %} fw-bold fs-7 font-monospace">
+                            {{ ans_score }}%
                         </span>
                     </div>
                 </div>
@@ -88,12 +90,14 @@
                 <div class="mb-3">
                     <h6 class="fw-semibold text-muted fs-8 uppercase-track">Expected Benchmarks / Keywords</h6>
                     <div class="d-flex flex-wrap gap-2">
-                        {% for kw in ans.question.keywords.split(',') %}
+                        {% for kw in (ans.question.keywords or '').split(',') %}
                             {% set kw_clean = kw.strip().lower() %}
-                            {% if kw_clean in ans.candidate_answer.lower() %}
-                                <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-check me-1"></i> {{ kw_clean }}</span>
-                            {% else %}
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="fa-solid fa-xmark me-1"></i> {{ kw_clean }}</span>
+                            {% if kw_clean %}
+                                {% if kw_clean in (ans.candidate_answer or '').lower() %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-check me-1"></i> {{ kw_clean }}</span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="fa-solid fa-xmark me-1"></i> {{ kw_clean }}</span>
+                                {% endif %}
                             {% endif %}
                         {% endfor %}
                     </div>

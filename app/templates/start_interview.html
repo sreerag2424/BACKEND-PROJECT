@@ -3,8 +3,6 @@
 {% block title %}Master Coach - AI Interview Prep{% endblock %}
 
 {% block head %}
-<!-- Lucide Icons -->
-<script src="https://unpkg.com/lucide@latest"></script>
 <!-- Monaco Loader -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs/loader.min.js"></script>
 <style>
@@ -39,9 +37,6 @@
         overflow-y: auto;
     }
     .coach-title {
-        font-size: 30px !important;
-        font-weight: 700;
-    }
         font-size: 30px !important;
         font-weight: 700;
     }
@@ -436,16 +431,16 @@
                             <p class="coach-body text-muted mb-3" id="qOutputFormat">An array of two integer indices representing the matched elements.</p>
                             
                             <h6 class="fw-bold fs-7 mb-1 text-muted">Sample Input</h6>
-                            <pre class="p-2 bg-light border rounded text-dark fs-8 font-monospace mb-3" id="qSampleInput">nums = [2,7,11,15], target = 9</pre>
+                            <pre class="p-2 bg-light border rounded text-main fs-8 font-monospace mb-3" id="qSampleInput">nums = [2,7,11,15], target = 9</pre>
                             
                             <h6 class="fw-bold fs-7 mb-1 text-muted">Sample Output</h6>
-                            <pre class="p-2 bg-light border rounded text-dark fs-8 font-monospace mb-3" id="qSampleOutput">[0, 1]</pre>
+                            <pre class="p-2 bg-light border rounded text-main fs-8 font-monospace mb-3" id="qSampleOutput">[0, 1]</pre>
                             
                             <h6 class="fw-bold fs-7 mb-1 text-muted">Companies Asked</h6>
                             <div class="d-flex flex-wrap gap-1 mb-3" id="qCompanies">
-                                <span class="badge bg-light text-dark border">Google</span>
-                                <span class="badge bg-light text-dark border">Amazon</span>
-                                <span class="badge bg-light text-dark border">Microsoft</span>
+                                <span class="badge bg-light text-main border">Google</span>
+                                <span class="badge bg-light text-main border">Amazon</span>
+                                <span class="badge bg-light text-main border">Microsoft</span>
                             </div>
                         </div>
                     </div>
@@ -809,7 +804,7 @@
         compBox.innerHTML = "";
         q.companies.forEach(c => {
             const span = document.createElement('span');
-            span.className = "badge bg-light text-dark border me-1";
+            span.className = "badge bg-light text-main border me-1";
             span.innerText = c;
             compBox.appendChild(span);
         });

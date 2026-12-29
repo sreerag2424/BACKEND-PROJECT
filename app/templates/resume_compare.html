@@ -1,10 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}Resume Comparison 2.0{% endblock %}
+{% block title %}Resume Comparison - Mr.Coach{% endblock %}
 
 {% block head %}
-<!-- Lucide Icons -->
-<script src="https://unpkg.com/lucide@latest"></script>
 <style>
     /* Spacings and card structures */
     .compare-title {
@@ -12,20 +10,20 @@
         font-weight: 700;
     }
     .compare-heading {
-        font-size: 22px !important;
+        font-size: 20px !important;
         font-weight: 600;
         margin-bottom: 16px;
     }
     .compare-label {
         font-size: 15px !important;
-        font-weight: 500;
-        color: var(--text-muted);
-        margin-bottom: 6px;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 0;
     }
     .compare-body {
         font-size: 14px !important;
     }
-    
+
     /* Premium SaaS card overrides */
     body.light-theme .premium-card {
         background: #ffffff !important;
@@ -39,7 +37,7 @@
         transform: translateY(-2px);
         box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08) !important;
     }
-    
+
     body.dark-theme .premium-card {
         background: var(--bg-glass) !important;
         border: 1px solid var(--border-glass) !important;
@@ -54,45 +52,239 @@
         border-color: rgba(59, 130, 246, 0.3);
     }
 
+    /* Side selection panels */
+    .compare-side-card {
+        background: rgba(248, 250, 252, 0.9);
+        border: 1px solid #E5E7EB;
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+    body.dark-theme .compare-side-card {
+        background: rgba(255, 255, 255, 0.03);
+        border-color: var(--border-glass);
+    }
+
+    /* Segmented toggle */
+    .segment-toggle {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 12px;
+        background: #E2E8F0;
+        margin-bottom: 16px;
+    }
+    body.dark-theme .segment-toggle {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border-glass);
+    }
+    .segment-btn {
+        border: none;
+        background: transparent;
+        color: #475569;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 8px 10px;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+    body.dark-theme .segment-btn {
+        color: var(--text-muted);
+    }
+    .segment-btn:hover {
+        color: var(--text-main);
+    }
+    .segment-btn.active {
+        background: #ffffff;
+        color: #2563EB;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    body.dark-theme .segment-btn.active {
+        background: rgba(59, 130, 246, 0.22);
+        color: #93C5FD;
+        box-shadow: none;
+    }
+
+    /* Drag & Drop Upload Zone */
+    .upload-dropzone {
+        border: 2px dashed #CBD5E1;
+        border-radius: 14px;
+        padding: 24px 16px;
+        text-align: center;
+        background: #ffffff;
+        transition: all 0.2s ease;
+        cursor: pointer;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 175px;
+    }
+    body.dark-theme .upload-dropzone {
+        background: rgba(15, 23, 42, 0.35);
+        border-color: rgba(255, 255, 255, 0.16);
+    }
+    .upload-dropzone:hover,
+    .upload-dropzone.dragover {
+        border-color: #2563EB;
+        background: rgba(37, 99, 235, 0.05);
+    }
+    body.dark-theme .upload-dropzone:hover,
+    body.dark-theme .upload-dropzone.dragover {
+        border-color: #60A5FA;
+        background: rgba(59, 130, 246, 0.1);
+    }
+
+    .upload-icon-circle {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: rgba(37, 99, 235, 0.1);
+        color: #2563EB;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 10px;
+    }
+    body.dark-theme .upload-icon-circle {
+        background: rgba(59, 130, 246, 0.18);
+        color: #93C5FD;
+    }
+
+    .upload-file-card {
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        background: rgba(16, 185, 129, 0.06);
+        border-radius: 14px;
+        padding: 16px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 175px;
+    }
+    body.dark-theme .upload-file-card {
+        background: rgba(16, 185, 129, 0.1);
+        border-color: rgba(16, 185, 129, 0.35);
+    }
+    .upload-filename {
+        font-weight: 600;
+        color: var(--text-main);
+        word-break: break-word;
+        font-size: 14px;
+    }
+    .upload-error-box {
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        background: rgba(239, 68, 68, 0.08);
+        color: #DC2626;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 10px;
+    }
+    body.dark-theme .upload-error-box {
+        color: #FCA5A5;
+        background: rgba(239, 68, 68, 0.14);
+    }
+
+    /* Existing resume pane alignment */
+    .existing-pane {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 175px;
+    }
+
+    .vs-circle {
+        width: 48px;
+        height: 48px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 0.5px;
+        background: var(--bg-secondary);
+        color: var(--text-muted);
+        border: 1px solid var(--border-glass);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
     /* Skills segment badges */
     .badge-common {
-        background: rgba(16, 185, 129, 0.1) !important;
-        color: #10B981 !important;
-        border: 1px solid rgba(16, 185, 129, 0.2);
+        background: rgba(16, 185, 129, 0.12) !important;
+        color: #059669 !important;
+        border: 1px solid rgba(16, 185, 129, 0.25);
         border-radius: 20px;
-        padding: 6px 12px;
-        font-size: 13px;
+        padding: 5px 12px;
+        font-size: 12.5px;
+        font-weight: 500;
         display: inline-block;
-        margin: 4px;
+        margin: 3px;
+    }
+    body.dark-theme .badge-common {
+        color: #6EE7B7 !important;
     }
     .badge-only-a {
-        background: rgba(37, 99, 235, 0.1) !important;
+        background: rgba(37, 99, 235, 0.12) !important;
         color: #2563EB !important;
-        border: 1px solid rgba(37, 99, 235, 0.2);
+        border: 1px solid rgba(37, 99, 235, 0.25);
         border-radius: 20px;
-        padding: 6px 12px;
-        font-size: 13px;
+        padding: 5px 12px;
+        font-size: 12.5px;
+        font-weight: 500;
         display: inline-block;
-        margin: 4px;
+        margin: 3px;
+    }
+    body.dark-theme .badge-only-a {
+        color: #93C5FD !important;
     }
     .badge-only-b {
-        background: rgba(107, 114, 128, 0.1) !important;
-        color: #6B7280 !important;
-        border: 1px solid rgba(107, 114, 128, 0.2);
+        background: rgba(139, 92, 246, 0.12) !important;
+        color: #7C3AED !important;
+        border: 1px solid rgba(139, 92, 246, 0.25);
         border-radius: 20px;
-        padding: 6px 12px;
-        font-size: 13px;
+        padding: 5px 12px;
+        font-size: 12.5px;
+        font-weight: 500;
         display: inline-block;
-        margin: 4px;
+        margin: 3px;
     }
     body.dark-theme .badge-only-b {
-        color: var(--text-muted) !important;
+        color: #C4B5FD !important;
+    }
+    .badge-missing {
+        background: rgba(239, 68, 68, 0.1) !important;
+        color: #DC2626 !important;
+        border: 1px solid rgba(239, 68, 68, 0.22);
+        border-radius: 20px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        display: inline-block;
+        margin: 2px;
+    }
+    body.dark-theme .badge-missing {
+        color: #FCA5A5 !important;
     }
 
     /* Side-by-side circular indicators */
     .compare-dial-wrapper {
-        width: 110px;
-        height: 110px;
+        width: 112px;
+        height: 112px;
         position: relative;
         display: flex;
         align-items: center;
@@ -108,96 +300,299 @@
 
     /* Highlights for comparison matrix */
     .highlight-winner {
-        background: rgba(16, 185, 129, 0.05);
+        background: rgba(16, 185, 129, 0.08) !important;
         font-weight: 600;
-        color: #10B981 !important;
+        color: #059669 !important;
+    }
+    body.dark-theme .highlight-winner {
+        color: #6EE7B7 !important;
     }
 
-    .pulse-load {
-        animation: pulseEffect 1.5s infinite ease-in-out;
+    .compare-submit-btn {
+        height: 50px;
+        min-width: 220px;
     }
-    @keyframes pulseEffect {
-        0%, 100% { opacity: 0.6; }
-        50% { opacity: 1; }
+    .icon-14 { width: 14px; height: 14px; }
+    .icon-16 { width: 16px; height: 16px; }
+    .icon-18 { width: 18px; height: 18px; }
+    .icon-20 { width: 20px; height: 20px; }
+    .icon-24 { width: 24px; height: 24px; }
+    .icon-32 { width: 32px; height: 32px; }
+    .icon-36 { width: 36px; height: 36px; }
+    .winner-score-lg { font-size: 34px; }
+    .text-purple { color: #7C3AED; }
+    body.dark-theme .text-purple { color: #C4B5FD; }
+    .badge-purple-subtle {
+        background: rgba(124, 58, 237, 0.12);
+        color: #7C3AED;
+    }
+    body.dark-theme .badge-purple-subtle {
+        background: rgba(139, 92, 246, 0.2);
+        color: #C4B5FD;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    
+<div class="container py-4" id="compareRoot" data-validate-url="{{ url_for('candidate.validate_compare_resume') }}" data-initial-mode-a="{{ mode_a or ('existing' if resumes else 'upload') }}" data-initial-mode-b="{{ mode_b or ('existing' if resumes else 'upload') }}">
+
     <!-- PAGE HEADER -->
     <div class="premium-card mb-4">
-        <div class="d-flex align-items-center gap-3">
-            <div class="p-2 bg-primary-subtle text-primary rounded-3">
-                <i data-lucide="scale" class="fs-2" style="width:32px; height:32px;"></i>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div class="p-3 bg-primary-subtle text-primary rounded-3">
+                <i data-lucide="scale" class="icon-32"></i>
             </div>
             <div>
-                <h1 class="compare-title heading-font mb-1">📄 Resume Comparison</h1>
-                <p class="text-primary fw-medium mb-1">Side-by-Side Resume Compatibility Comparison</p>
-                <p class="text-muted mb-0 compare-body">Compare two resumes and identify which one performs better. Analyze ATS score, skills, keywords, and overall resume quality.</p>
+                <h1 class="compare-title heading-font mb-1">Resume Comparison</h1>
+                <p class="text-primary fw-medium mb-1">Side-by-Side Resume Compatibility &amp; Quality Audit</p>
+                <p class="text-muted mb-0 compare-body">Compare saved resumes or upload local PDF/DOCX files directly. Temporary uploads are analyzed in memory and never saved permanently.</p>
             </div>
         </div>
     </div>
 
-    <!-- SELECTION CONTAINER -->
+    <!-- SELECTION & UPLOAD CONTAINER -->
     <div class="premium-card mb-4">
-        <form id="compareForm" method="POST" action="{{ url_for('candidate.resume_compare') }}" onsubmit="runCompareAnalysis(event)">
-            <div class="row g-4 align-items-center">
-                <!-- Resume A select card -->
-                <div class="col-md-5">
-                    <div class="p-3 bg-light bg-opacity-25 border border-light-subtle rounded-4">
-                        <label class="compare-label d-block mb-2">Resume Version A</label>
-                        <select name="resume_a" id="selectResumeA" class="form-select glass-input profile-small-text" onchange="syncResumeDials()">
-                            {% for r in resumes %}
-                                <option value="{{ r.id }}" data-score="{{ r.resume_score }}" data-label="{{ r.label }}" {% if resume_a and r.id == resume_a.id %}selected{% endif %}>{{ r.label }}</option>
-                            {% endfor %}
-                        </select>
-                        <div class="mt-2 text-muted profile-small-text">
-                            <i data-lucide="check-circle" class="text-success d-inline" style="width:12px; height:12px; margin-right:4px;"></i> Uploaded Status Active
+        <form id="compareForm" method="POST" action="{{ url_for('candidate.resume_compare') }}" enctype="multipart/form-data">
+            <input type="hidden" name="mode_a" id="modeInputA" value="{{ mode_a or ('existing' if resumes else 'upload') }}">
+            <input type="hidden" name="mode_b" id="modeInputB" value="{{ mode_b or ('existing' if resumes else 'upload') }}">
+
+            <div class="row g-4 align-items-stretch">
+                <!-- RESUME VERSION A -->
+                <div class="col-lg-5">
+                    <div class="compare-side-card">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="compare-label d-flex align-items-center gap-2">
+                                <span class="badge bg-primary-subtle text-primary rounded-pill px-2">A</span>
+                                Resume Version A
+                            </span>
+                            <span id="statusBadgeA" class="badge bg-secondary-subtle text-secondary rounded-pill small">Not Ready</span>
+                        </div>
+
+                        <!-- Segmented Control A -->
+                        <div class="segment-toggle" role="tablist" aria-label="Resume A source">
+                            <button type="button" class="segment-btn" id="tabExistingA" data-side="A" data-mode="existing" onclick="switchSideMode('A', 'existing')">
+                                <i data-lucide="folder-open" class="icon-14"></i> Select Existing
+                            </button>
+                            <button type="button" class="segment-btn" id="tabUploadA" data-side="A" data-mode="upload" onclick="switchSideMode('A', 'upload')">
+                                <i data-lucide="upload" class="icon-14"></i> Upload New
+                            </button>
+                        </div>
+
+                        <!-- Existing Pane A -->
+                        <div id="existingPaneA" class="existing-pane">
+                            {% if resumes %}
+                                <label for="selectResumeA" class="small text-muted fw-medium mb-2">Choose a saved resume</label>
+                                <select name="resume_a" id="selectResumeA" class="form-select glass-input small" onchange="updateCompareState()">
+                                    <option value="">-- Select Resume A --</option>
+                                    {% for r in resumes %}
+                                        <option value="{{ r.id }}" {% if resume_a and resume_a.id == r.id %}selected{% endif %}>{{ r.label }} (ATS: {{ r.resume_score }}%)</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="mt-3 small text-muted d-flex align-items-center gap-1" id="existingInfoA">
+                                    <i data-lucide="info" class="icon-14"></i> Uses your saved resume version and analysis.
+                                </div>
+                            {% else %}
+                                <div class="text-center py-3 text-muted small">
+                                    <i data-lucide="file-question" class="icon-24 mb-2 opacity-75"></i>
+                                    <p class="mb-2">No saved resumes found in your profile yet.</p>
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="switchSideMode('A', 'upload')">
+                                        <i data-lucide="upload" class="icon-14 me-1"></i> Upload Local Resume
+                                    </button>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Upload Pane A -->
+                        <div id="uploadPaneA" class="d-none flex-grow-1 d-flex flex-column">
+                            <input type="file" name="file_a" id="fileInputA" class="d-none" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="handleFileSelected('A', this.files)">
+
+                            <!-- Dropzone A -->
+                            <div id="dropzoneA" class="upload-dropzone" tabindex="0" role="button" aria-label="Upload Resume A" onclick="triggerFileBrowse('A')" ondragenter="handleDragEnter(event, 'A')" ondragover="handleDragOver(event, 'A')" ondragleave="handleDragLeave(event, 'A')" ondrop="handleFileDrop(event, 'A')">
+                                <div id="dropIdleA" class="d-flex flex-column align-items-center">
+                                    <div class="upload-icon-circle">
+                                        <i data-lucide="upload-cloud" class="icon-24"></i>
+                                    </div>
+                                    <div class="fw-semibold text-main small mb-1">Drag &amp; drop Resume A here</div>
+                                    <div class="text-muted small mb-3">PDF or DOCX &middot; Max 10 MB</div>
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="event.stopPropagation(); triggerFileBrowse('A')">
+                                        <i data-lucide="folder" class="icon-14 me-1"></i> Browse Files
+                                    </button>
+                                </div>
+                                <div id="dropLoadingA" class="d-none flex-column align-items-center py-2">
+                                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                                    <div class="fw-semibold text-primary small">Validating &amp; extracting text...</div>
+                                    <div class="text-muted small">Temporary check only</div>
+                                </div>
+                            </div>
+
+                            <!-- Uploaded File Summary A -->
+                            <div id="fileCardA" class="upload-file-card d-none">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="p-2 rounded-3 bg-success bg-opacity-10 text-success flex-shrink-0">
+                                        <i data-lucide="file-text" class="icon-20"></i>
+                                    </div>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div id="fileNameA" class="upload-filename"></div>
+                                        <div class="small text-muted mt-1">
+                                            <span id="fileSizeA"></span> &middot; <span id="fileWordsA"></span>
+                                        </div>
+                                        <div class="small text-success fw-semibold mt-2 d-flex align-items-center gap-1">
+                                            <i data-lucide="check-circle-2" class="icon-14"></i> Validated &amp; ready to compare
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2 mt-3 pt-2 border-top border-success border-opacity-25">
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 flex-grow-1" onclick="triggerFileBrowse('A')">
+                                        <i data-lucide="refresh-cw" class="icon-14 me-1"></i> Replace
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="removeUploadedFile('A')">
+                                        <i data-lucide="trash-2" class="icon-14 me-1"></i> Remove
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Error Box A -->
+                            <div id="errorBoxA" class="upload-error-box d-none" role="alert">
+                                <i data-lucide="alert-circle" class="icon-16 flex-shrink-0 mt-1"></i>
+                                <span id="errorTextA"></span>
+                            </div>
                         </div>
                     </div>
                 </div>
-                
-                <!-- VS indicator -->
-                <div class="col-md-2 text-center">
-                    <span class="badge bg-secondary rounded-circle px-3 py-2 fs-7">VS</span>
+
+                <!-- VS INDICATOR -->
+                <div class="col-lg-2 d-flex align-items-center justify-content-center py-1">
+                    <span class="vs-circle">VS</span>
                 </div>
-                
-                <!-- Resume B select card -->
-                <div class="col-md-5">
-                    <div class="p-3 bg-light bg-opacity-25 border border-light-subtle rounded-4">
-                        <label class="compare-label d-block mb-2">Resume Version B</label>
-                        <select name="resume_b" id="selectResumeB" class="form-select glass-input profile-small-text" onchange="syncResumeDials()">
-                            {% for r in resumes %}
-                                <option value="{{ r.id }}" data-score="{{ r.resume_score }}" data-label="{{ r.label }}" {% if resume_b and r.id == resume_b.id %}selected{% endif %}>{{ r.label }}</option>
-                            {% endfor %}
-                        </select>
-                        <div class="mt-2 text-muted profile-small-text">
-                            <i data-lucide="check-circle" class="text-success d-inline" style="width:12px; height:12px; margin-right:4px;"></i> Uploaded Status Active
+
+                <!-- RESUME VERSION B -->
+                <div class="col-lg-5">
+                    <div class="compare-side-card">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="compare-label d-flex align-items-center gap-2">
+                                <span class="badge badge-purple-subtle rounded-pill px-2">B</span>
+                                Resume Version B
+                            </span>
+                            <span id="statusBadgeB" class="badge bg-secondary-subtle text-secondary rounded-pill small">Not Ready</span>
+                        </div>
+
+                        <!-- Segmented Control B -->
+                        <div class="segment-toggle" role="tablist" aria-label="Resume B source">
+                            <button type="button" class="segment-btn" id="tabExistingB" data-side="B" data-mode="existing" onclick="switchSideMode('B', 'existing')">
+                                <i data-lucide="folder-open" class="icon-14"></i> Select Existing
+                            </button>
+                            <button type="button" class="segment-btn" id="tabUploadB" data-side="B" data-mode="upload" onclick="switchSideMode('B', 'upload')">
+                                <i data-lucide="upload" class="icon-14"></i> Upload New
+                            </button>
+                        </div>
+
+                        <!-- Existing Pane B -->
+                        <div id="existingPaneB" class="existing-pane">
+                            {% if resumes %}
+                                <label for="selectResumeB" class="small text-muted fw-medium mb-2">Choose a saved resume</label>
+                                <select name="resume_b" id="selectResumeB" class="form-select glass-input small" onchange="updateCompareState()">
+                                    <option value="">-- Select Resume B --</option>
+                                    {% for r in resumes %}
+                                        <option value="{{ r.id }}" {% if resume_b and resume_b.id == r.id %}selected{% endif %}>{{ r.label }} (ATS: {{ r.resume_score }}%)</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="mt-3 small text-muted d-flex align-items-center gap-1" id="existingInfoB">
+                                    <i data-lucide="info" class="icon-14"></i> Uses your saved resume version and analysis.
+                                </div>
+                            {% else %}
+                                <div class="text-center py-3 text-muted small">
+                                    <i data-lucide="file-question" class="icon-24 mb-2 opacity-75"></i>
+                                    <p class="mb-2">No saved resumes found in your profile yet.</p>
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="switchSideMode('B', 'upload')">
+                                        <i data-lucide="upload" class="icon-14 me-1"></i> Upload Local Resume
+                                    </button>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Upload Pane B -->
+                        <div id="uploadPaneB" class="d-none flex-grow-1 d-flex flex-column">
+                            <input type="file" name="file_b" id="fileInputB" class="d-none" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="handleFileSelected('B', this.files)">
+
+                            <!-- Dropzone B -->
+                            <div id="dropzoneB" class="upload-dropzone" tabindex="0" role="button" aria-label="Upload Resume B" onclick="triggerFileBrowse('B')" ondragenter="handleDragEnter(event, 'B')" ondragover="handleDragOver(event, 'B')" ondragleave="handleDragLeave(event, 'B')" ondrop="handleFileDrop(event, 'B')">
+                                <div id="dropIdleB" class="d-flex flex-column align-items-center">
+                                    <div class="upload-icon-circle">
+                                        <i data-lucide="upload-cloud" class="icon-24"></i>
+                                    </div>
+                                    <div class="fw-semibold text-main small mb-1">Drag &amp; drop Resume B here</div>
+                                    <div class="text-muted small mb-3">PDF or DOCX &middot; Max 10 MB</div>
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="event.stopPropagation(); triggerFileBrowse('B')">
+                                        <i data-lucide="folder" class="icon-14 me-1"></i> Browse Files
+                                    </button>
+                                </div>
+                                <div id="dropLoadingB" class="d-none flex-column align-items-center py-2">
+                                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                                    <div class="fw-semibold text-primary small">Validating &amp; extracting text...</div>
+                                    <div class="text-muted small">Temporary check only</div>
+                                </div>
+                            </div>
+
+                            <!-- Uploaded File Summary B -->
+                            <div id="fileCardB" class="upload-file-card d-none">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="p-2 rounded-3 bg-success bg-opacity-10 text-success flex-shrink-0">
+                                        <i data-lucide="file-text" class="icon-20"></i>
+                                    </div>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div id="fileNameB" class="upload-filename"></div>
+                                        <div class="small text-muted mt-1">
+                                            <span id="fileSizeB"></span> &middot; <span id="fileWordsB"></span>
+                                        </div>
+                                        <div class="small text-success fw-semibold mt-2 d-flex align-items-center gap-1">
+                                            <i data-lucide="check-circle-2" class="icon-14"></i> Validated &amp; ready to compare
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2 mt-3 pt-2 border-top border-success border-opacity-25">
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 flex-grow-1" onclick="triggerFileBrowse('B')">
+                                        <i data-lucide="refresh-cw" class="icon-14 me-1"></i> Replace
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="removeUploadedFile('B')">
+                                        <i data-lucide="trash-2" class="icon-14 me-1"></i> Remove
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Error Box B -->
+                            <div id="errorBoxB" class="upload-error-box d-none" role="alert">
+                                <i data-lucide="alert-circle" class="icon-16 flex-shrink-0 mt-1"></i>
+                                <span id="errorTextB"></span>
+                            </div>
                         </div>
                     </div>
                 </div>
-                
-                <!-- Submit Action Button -->
-                <div class="col-12 text-center mt-3">
-                    <button type="submit" id="compareSubmitBtn" class="btn btn-profile-primary rounded-pill px-5 py-2.5 fs-6" style="height:50px;">
-                        <span id="compareBtnSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
-                        <span id="compareBtnText"><i data-lucide="bar-chart-3" class="me-1 d-inline" style="width:18px;"></i> Compare Resumes</span>
+
+                <!-- PRIVACY NOTE & SUBMIT BUTTON -->
+                <div class="col-12 text-center mt-2">
+                    <button type="submit" id="compareSubmitBtn" class="btn btn-profile-primary rounded-pill px-5 py-2.5 fs-6 compare-submit-btn" disabled>
+                        <span id="compareBtnSpinner" class="spinner-border spinner-border-sm d-none me-1" role="status"></span>
+                        <span id="compareBtnText"><i data-lucide="bar-chart-3" class="me-1 d-inline icon-18"></i> Compare Resumes</span>
                     </button>
+                    <div id="compareReadyHint" class="small text-muted mt-2"></div>
+                    <div class="small text-muted mt-1 opacity-75">
+                        <i data-lucide="shield-check" class="icon-14 d-inline me-1"></i> Uploaded comparison files are deleted immediately after analysis and are not added to your saved resumes or skills.
+                    </div>
                 </div>
             </div>
         </form>
-        
-        <!-- Sequential AI loader -->
+
+        <!-- SEQUENTIAL AI LOADER -->
         <div id="compareLoaderSection" class="mt-4 p-4 border border-light-subtle rounded-4 bg-light bg-opacity-25 d-none">
-            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2"><span class="spinner-border spinner-border-sm text-primary"></span> 🤖 AI Comparing Resumes...</h5>
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <span class="spinner-border spinner-border-sm text-primary"></span> Analyzing &amp; Comparing Resumes...
+            </h5>
             <div class="d-flex flex-column gap-2" id="loaderStepsList">
-                <div id="step-read-a" class="text-muted compare-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Reading Resume A</div>
-                <div id="step-read-b" class="text-muted compare-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Reading Resume B</div>
-                <div id="step-skills" class="text-muted compare-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Comparing Skills</div>
-                <div id="step-ats" class="text-muted compare-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Checking ATS Score</div>
-                <div id="step-insights" class="text-muted compare-body"><i data-lucide="circle" style="width:14px; height:14px;"></i> Generating AI Insights</div>
+                <div id="step-read-a" class="text-muted compare-body"><i data-lucide="circle" class="icon-14"></i> Reading Resume A</div>
+                <div id="step-read-b" class="text-muted compare-body"><i data-lucide="circle" class="icon-14"></i> Reading Resume B</div>
+                <div id="step-skills" class="text-muted compare-body"><i data-lucide="circle" class="icon-14"></i> Comparing Technical &amp; Soft Skills</div>
+                <div id="step-ats" class="text-muted compare-body"><i data-lucide="circle" class="icon-14"></i> Calculating ATS Scores &amp; Readability</div>
+                <div id="step-insights" class="text-muted compare-body"><i data-lucide="circle" class="icon-14"></i> Generating AI Insights</div>
             </div>
         </div>
     </div>
@@ -205,21 +600,38 @@
     <!-- COMPARISON RESULTS -->
     {% if compared %}
     <div id="compareResultsDashboard" class="row g-4 animate-fade-in">
-        
+
         <!-- OVERALL WINNER -->
         <div class="col-lg-12">
-            <div class="premium-card bg-success bg-opacity-5 border border-success border-opacity-15">
+            <div class="premium-card bg-success bg-opacity-10 border border-success border-opacity-25">
                 <div class="row align-items-center g-3">
                     <div class="col-md-8">
-                        <span class="badge bg-success text-white rounded-pill px-3 py-1.5 mb-2"><i data-lucide="award" class="d-inline me-1" style="width:14px; height:14px;"></i> Better Resume</span>
-                        <h3 class="fw-bold text-success mb-1" id="winnerLabel">🏆 Resume {{ results.winner_letter }} Wins</h3>
-                        <p class="profile-small-text text-muted mb-0">Version A is recommended because it has a better ATS alignment and deeper technical coverage.</p>
+                        <span class="badge bg-success text-white rounded-pill px-3 py-1 mb-2 d-inline-flex align-items-center gap-1">
+                            <i data-lucide="award" class="icon-14"></i>
+                            {% if results.winner_letter == 'Tie' %}Even Match{% else %}Recommended Resume{% endif %}
+                        </span>
+                        <h3 class="fw-bold text-success mb-1" id="winnerLabel">
+                            {% if results.winner_letter == 'Tie' %}
+                                Both Resumes Tied
+                            {% else %}
+                                Resume {{ results.winner_letter }} Performs Better
+                            {% endif %}
+                        </h3>
+                        <p class="small text-muted mb-2">{{ results.winner_reason }}</p>
+                        <div class="d-flex flex-wrap gap-2 small">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill">
+                                A: {{ results.label_a }} ({{ 'Uploaded' if results.source_a == 'upload' else 'Saved' }})
+                            </span>
+                            <span class="badge badge-purple-subtle rounded-pill">
+                                B: {{ results.label_b }} ({{ 'Uploaded' if results.source_b == 'upload' else 'Saved' }})
+                            </span>
+                        </div>
                     </div>
                     <div class="col-md-4 text-md-end">
-                        <div class="d-inline-flex flex-column text-center bg-white p-3 rounded-4 border">
-                            <span class="profile-small-text text-muted d-block">Overall Score</span>
-                            <span class="fw-bold text-success" style="font-size: 34px;">{{ results.winner_score }}%</span>
-                            <span class="profile-small-text text-muted">VS {{ results.loser_score }}%</span>
+                        <div class="d-inline-flex flex-column text-center bg-light p-3 rounded-4 border">
+                            <span class="small text-muted d-block">Top ATS Score</span>
+                            <span class="fw-bold text-success winner-score-lg">{{ results.winner_score }}%</span>
+                            <span class="small text-muted">vs {{ results.loser_score }}%</span>
                         </div>
                     </div>
                 </div>
@@ -229,31 +641,33 @@
         <!-- SCORE COMPARISON CIRCULAR DIALS -->
         <div class="col-lg-4">
             <div class="premium-card text-center h-100 d-flex flex-column justify-content-center">
-                <h4 class="jobmatch-heading mb-4">Score Comparison</h4>
-                
-                <div class="row g-3 align-items-center">
+                <h4 class="compare-heading mb-4">ATS Score Comparison</h4>
+
+                <div class="row g-3 align-items-start">
                     <!-- Dial A -->
                     <div class="col-6">
                         <div class="compare-dial-wrapper mb-2">
-                            <svg class="compare-dial-svg" width="110" height="110" viewBox="0 0 36 36">
-                                <path stroke-width="2.5" stroke="#e2e8f0" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" opacity="0.2"/>
+                            <svg class="compare-dial-svg" width="112" height="112" viewBox="0 0 36 36">
+                                <path stroke-width="2.5" stroke="#94a3b8" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" opacity="0.25"/>
                                 <path stroke-width="3.5" stroke="#2563EB" stroke-linecap="round" stroke-dasharray="{{ results.score_a }}, 100" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
                             </svg>
                             <span class="fw-bold text-primary fs-4">{{ results.score_a }}%</span>
                         </div>
-                        <span class="profile-small-text fw-semibold text-main d-block">Resume A</span>
+                        <span class="small fw-semibold text-main d-block">Resume A</span>
+                        <small class="text-muted d-block text-truncate px-1" title="{{ results.label_a }}">{{ results.label_a }}</small>
                     </div>
-                    
+
                     <!-- Dial B -->
                     <div class="col-6">
                         <div class="compare-dial-wrapper mb-2">
-                            <svg class="compare-dial-svg" width="110" height="110" viewBox="0 0 36 36">
-                                <path stroke-width="2.5" stroke="#e2e8f0" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" opacity="0.2"/>
+                            <svg class="compare-dial-svg" width="112" height="112" viewBox="0 0 36 36">
+                                <path stroke-width="2.5" stroke="#94a3b8" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" opacity="0.25"/>
                                 <path stroke-width="3.5" stroke="#8b5cf6" stroke-linecap="round" stroke-dasharray="{{ results.score_b }}, 100" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
                             </svg>
-                            <span class="fw-bold text-accent fs-4" style="color:#8b5cf6;">{{ results.score_b }}%</span>
+                            <span class="fw-bold text-purple fs-4">{{ results.score_b }}%</span>
                         </div>
-                        <span class="profile-small-text fw-semibold text-main d-block">Resume B</span>
+                        <span class="small fw-semibold text-main d-block">Resume B</span>
+                        <small class="text-muted d-block text-truncate px-1" title="{{ results.label_b }}">{{ results.label_b }}</small>
                     </div>
                 </div>
             </div>
@@ -262,13 +676,13 @@
         <!-- SIDE-BY-SIDE MATRIX TABLE -->
         <div class="col-lg-8">
             <div class="premium-card h-100">
-                <h4 class="jobmatch-heading mb-3">Feature Comparison</h4>
-                
+                <h4 class="compare-heading mb-3">Feature Comparison</h4>
+
                 <div class="table-responsive">
-                    <table class="table align-middle text-main profile-small-text mb-0">
+                    <table class="table align-middle text-main small mb-0">
                         <thead>
                             <tr class="text-muted border-bottom">
-                                <th>Feature</th>
+                                <th>Metric</th>
                                 <th>Resume A</th>
                                 <th>Resume B</th>
                             </tr>
@@ -276,23 +690,23 @@
                         <tbody>
                             <tr>
                                 <td class="fw-medium">ATS Score</td>
-                                <td class="{% if results.score_a >= results.score_b %}highlight-winner{% endif %}">✅ {{ results.score_a }}%</td>
-                                <td class="{% if results.score_b > results.score_a %}highlight-winner{% endif %}">{% if results.score_b > results.score_a %}✅ {% endif %}{{ results.score_b }}%</td>
+                                <td class="{% if results.score_a >= results.score_b %}highlight-winner{% endif %}">{{ results.score_a }}%</td>
+                                <td class="{% if results.score_b > results.score_a %}highlight-winner{% endif %}">{{ results.score_b }}%</td>
                             </tr>
                             <tr>
-                                <td class="fw-medium">Skills Count</td>
-                                <td class="{% if results.skills_a_count >= results.skills_b_count %}highlight-winner{% endif %}">{{ results.skills_a_count }} Keywords</td>
-                                <td class="{% if results.skills_b_count > results.skills_a_count %}highlight-winner{% endif %}">{{ results.skills_b_count }} Keywords</td>
+                                <td class="fw-medium">Technical Skills</td>
+                                <td class="{% if results.skills_a_count >= results.skills_b_count %}highlight-winner{% endif %}">{{ results.skills_a_count }} Detected</td>
+                                <td class="{% if results.skills_b_count > results.skills_a_count %}highlight-winner{% endif %}">{{ results.skills_b_count }} Detected</td>
                             </tr>
                             <tr>
-                                <td class="fw-medium">Projects Count</td>
-                                <td class="{% if results.projects_a >= results.projects_b %}highlight-winner{% endif %}">{{ results.projects_a }} Projects</td>
-                                <td class="{% if results.projects_b > results.projects_a %}highlight-winner{% endif %}">{{ results.projects_b }} Projects</td>
+                                <td class="fw-medium">Soft Skills</td>
+                                <td class="{% if results.soft_a_count >= results.soft_b_count %}highlight-winner{% endif %}">{{ results.soft_a_count }} Detected</td>
+                                <td class="{% if results.soft_b_count > results.soft_a_count %}highlight-winner{% endif %}">{{ results.soft_b_count }} Detected</td>
                             </tr>
                             <tr>
-                                <td class="fw-medium">Certifications</td>
-                                <td class="{% if results.certs_a >= results.certs_b %}highlight-winner{% endif %}">{{ results.certs_a }} Listed</td>
-                                <td class="{% if results.certs_b > results.certs_a %}highlight-winner{% endif %}">{{ results.certs_b }} Listed</td>
+                                <td class="fw-medium">Education</td>
+                                <td>{{ results.edu_a }}</td>
+                                <td>{{ results.edu_b }}</td>
                             </tr>
                             <tr>
                                 <td class="fw-medium">Experience</td>
@@ -300,7 +714,22 @@
                                 <td class="{% if results.exp_b > results.exp_a %}highlight-winner{% endif %}">{{ results.exp_b }} Years</td>
                             </tr>
                             <tr>
-                                <td class="fw-medium">Formatting Issues</td>
+                                <td class="fw-medium">Projects</td>
+                                <td class="{% if results.projects_a >= results.projects_b %}highlight-winner{% endif %}">{{ results.projects_a }} Listed</td>
+                                <td class="{% if results.projects_b > results.projects_a %}highlight-winner{% endif %}">{{ results.projects_b }} Listed</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-medium">Certifications</td>
+                                <td class="{% if results.certs_a >= results.certs_b %}highlight-winner{% endif %}">{{ results.certs_a }} Listed</td>
+                                <td class="{% if results.certs_b > results.certs_a %}highlight-winner{% endif %}">{{ results.certs_b }} Listed</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-medium">Readability &amp; Structure</td>
+                                <td class="{% if results.read_score_a >= results.read_score_b %}highlight-winner{% endif %}">{{ results.read_score_a }}% ({{ results.read_label_a }} &middot; {{ results.sec_cnt_a }} sections)</td>
+                                <td class="{% if results.read_score_b > results.read_score_a %}highlight-winner{% endif %}">{{ results.read_score_b }}% ({{ results.read_label_b }} &middot; {{ results.sec_cnt_b }} sections)</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-medium">Formatting Warnings</td>
                                 <td class="{% if results.issues_a_count <= results.issues_b_count %}highlight-winner{% endif %}">{{ results.issues_a_count }} Warnings</td>
                                 <td class="{% if results.issues_b_count < results.issues_a_count %}highlight-winner{% endif %}">{{ results.issues_b_count }} Warnings</td>
                             </tr>
@@ -310,47 +739,105 @@
             </div>
         </div>
 
-        <!-- SKILLS COMPARISON PANELS -->
+        <!-- TECHNICAL SKILLS COMPARISON -->
         <div class="col-lg-12">
             <div class="premium-card">
-                <h4 class="jobmatch-heading mb-4">Skills Comparison</h4>
-                
+                <h4 class="compare-heading mb-4">Technical Skills Comparison</h4>
+
                 <div class="row g-4">
-                    <!-- Common skills -->
                     <div class="col-md-4 border-end border-light-subtle">
-                        <h6 class="fw-bold text-success mb-2"><i data-lucide="check-circle" class="d-inline me-1 text-success" style="width:14px; height:14px;"></i> Common Skills</h6>
-                        <div class="d-flex flex-wrap gap-1">
+                        <h6 class="fw-bold text-success mb-2 d-flex align-items-center gap-1">
+                            <i data-lucide="check-circle" class="icon-14"></i> Common Skills ({{ results.common_skills | length }})
+                        </h6>
+                        <div class="d-flex flex-wrap">
                             {% for s in results.common_skills %}
                                 <span class="badge-common">{{ s }}</span>
                             {% else %}
-                                <span class="text-muted profile-small-text">No common skills.</span>
+                                <span class="text-muted small">No common technical skills detected.</span>
                             {% endfor %}
                         </div>
                     </div>
-                    
-                    <!-- Unique Resume A -->
+
                     <div class="col-md-4 border-end border-light-subtle">
-                        <h6 class="fw-bold text-primary mb-2"><i data-lucide="sparkles" class="d-inline me-1 text-primary" style="width:14px; height:14px;"></i> Only Resume A</h6>
-                        <div class="d-flex flex-wrap gap-1">
+                        <h6 class="fw-bold text-primary mb-2 d-flex align-items-center gap-1">
+                            <i data-lucide="sparkles" class="icon-14"></i> Only Resume A ({{ results.only_a | length }})
+                        </h6>
+                        <div class="d-flex flex-wrap">
                             {% for s in results.only_a %}
                                 <span class="badge-only-a">{{ s }}</span>
                             {% else %}
-                                <span class="text-muted profile-small-text">No unique skills in A.</span>
+                                <span class="text-muted small">No unique technical skills in A.</span>
                             {% endfor %}
                         </div>
                     </div>
-                    
-                    <!-- Unique Resume B -->
+
                     <div class="col-md-4">
-                        <h6 class="fw-bold text-muted mb-2"><i data-lucide="sparkles" class="d-inline me-1 text-muted" style="width:14px; height:14px;"></i> Only Resume B</h6>
-                        <div class="d-flex flex-wrap gap-1">
+                        <h6 class="fw-bold text-purple mb-2 d-flex align-items-center gap-1">
+                            <i data-lucide="sparkles" class="icon-14"></i> Only Resume B ({{ results.only_b | length }})
+                        </h6>
+                        <div class="d-flex flex-wrap">
                             {% for s in results.only_b %}
                                 <span class="badge-only-b">{{ s }}</span>
                             {% else %}
-                                <span class="text-muted profile-small-text">No unique skills in B.</span>
+                                <span class="text-muted small">No unique technical skills in B.</span>
                             {% endfor %}
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SOFT SKILLS & MISSING KEYWORDS -->
+        <div class="col-lg-6">
+            <div class="premium-card h-100">
+                <h4 class="compare-heading mb-3"><i data-lucide="users" class="text-primary me-2 d-inline icon-20"></i> Soft Skills Comparison</h4>
+                <div class="mb-3">
+                    <small class="text-muted fw-semibold d-block mb-1">Common Soft Skills</small>
+                    {% for s in results.common_soft_skills %}
+                        <span class="badge-common">{{ s }}</span>
+                    {% else %}
+                        <span class="text-muted small">No overlapping soft skills detected.</span>
+                    {% endfor %}
+                </div>
+                <div class="row g-2">
+                    <div class="col-sm-6">
+                        <small class="text-primary fw-semibold d-block mb-1">Only in A</small>
+                        {% for s in results.only_soft_a %}
+                            <span class="badge-only-a">{{ s }}</span>
+                        {% else %}
+                            <span class="text-muted small">None</span>
+                        {% endfor %}
+                    </div>
+                    <div class="col-sm-6">
+                        <small class="text-purple fw-semibold d-block mb-1">Only in B</small>
+                        {% for s in results.only_soft_b %}
+                            <span class="badge-only-b">{{ s }}</span>
+                        {% else %}
+                            <span class="text-muted small">None</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="premium-card h-100">
+                <h4 class="compare-heading mb-3"><i data-lucide="search-x" class="text-danger me-2 d-inline icon-20"></i> Missing Skills &amp; Keywords</h4>
+                <div class="mb-3">
+                    <small class="text-primary fw-semibold d-block mb-1">Missing from Resume A</small>
+                    {% for kw in results.missing_keywords_a %}
+                        <span class="badge-missing">+ {{ kw }}</span>
+                    {% else %}
+                        <span class="text-success small">No major keyword gaps found in Resume A.</span>
+                    {% endfor %}
+                </div>
+                <div>
+                    <small class="text-purple fw-semibold d-block mb-1">Missing from Resume B</small>
+                    {% for kw in results.missing_keywords_b %}
+                        <span class="badge-missing">+ {{ kw }}</span>
+                    {% else %}
+                        <span class="text-success small">No major keyword gaps found in Resume B.</span>
+                    {% endfor %}
                 </div>
             </div>
         </div>
@@ -358,21 +845,21 @@
         <!-- STRENGTHS & WEAKNESSES GRID -->
         <div class="col-md-6">
             <div class="premium-card h-100">
-                <h4 class="jobmatch-heading mb-3"><i data-lucide="file" class="me-1 text-primary d-inline" style="width:20px;"></i> Resume A Insights</h4>
+                <h4 class="compare-heading mb-3"><i data-lucide="file-text" class="me-1 text-primary d-inline icon-20"></i> Resume A Insights</h4>
                 <div class="row g-3">
                     <div class="col-12 border-bottom border-light-subtle pb-3">
-                        <h6 class="fw-bold text-success profile-small-text mb-2">✅ Strengths</h6>
+                        <h6 class="fw-bold text-success small mb-2">Strengths</h6>
                         <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
                             {% for str in results.strengths_a %}
-                                <li class="profile-small-text d-flex align-items-center gap-2"><i data-lucide="check" class="text-success" style="width:14px; height:14px;"></i> {{ str }}</li>
+                                <li class="small d-flex align-items-start gap-2"><i data-lucide="check" class="text-success flex-shrink-0 mt-1 icon-14"></i> <span>{{ str }}</span></li>
                             {% endfor %}
                         </ul>
                     </div>
                     <div class="col-12">
-                        <h6 class="fw-bold text-danger profile-small-text mb-2">⚠ Weaknesses</h6>
+                        <h6 class="fw-bold text-danger small mb-2">Weaknesses</h6>
                         <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
                             {% for wk in results.weaknesses_a %}
-                                <li class="profile-small-text d-flex align-items-center gap-2"><i data-lucide="alert-triangle" class="text-danger" style="width:14px; height:14px;"></i> {{ wk }}</li>
+                                <li class="small d-flex align-items-start gap-2"><i data-lucide="alert-triangle" class="text-danger flex-shrink-0 mt-1 icon-14"></i> <span>{{ wk }}</span></li>
                             {% endfor %}
                         </ul>
                     </div>
@@ -382,21 +869,21 @@
 
         <div class="col-md-6">
             <div class="premium-card h-100">
-                <h4 class="jobmatch-heading mb-3"><i data-lucide="file" class="me-1 text-primary d-inline" style="width:20px;"></i> Resume B Insights</h4>
+                <h4 class="compare-heading mb-3"><i data-lucide="file-text" class="me-1 text-purple d-inline icon-20"></i> Resume B Insights</h4>
                 <div class="row g-3">
                     <div class="col-12 border-bottom border-light-subtle pb-3">
-                        <h6 class="fw-bold text-success profile-small-text mb-2">✅ Strengths</h6>
+                        <h6 class="fw-bold text-success small mb-2">Strengths</h6>
                         <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
                             {% for str in results.strengths_b %}
-                                <li class="profile-small-text d-flex align-items-center gap-2"><i data-lucide="check" class="text-success" style="width:14px; height:14px;"></i> {{ str }}</li>
+                                <li class="small d-flex align-items-start gap-2"><i data-lucide="check" class="text-success flex-shrink-0 mt-1 icon-14"></i> <span>{{ str }}</span></li>
                             {% endfor %}
                         </ul>
                     </div>
                     <div class="col-12">
-                        <h6 class="fw-bold text-danger profile-small-text mb-2">⚠ Weaknesses</h6>
+                        <h6 class="fw-bold text-danger small mb-2">Weaknesses</h6>
                         <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
                             {% for wk in results.weaknesses_b %}
-                                <li class="profile-small-text d-flex align-items-center gap-2"><i data-lucide="alert-triangle" class="text-danger" style="width:14px; height:14px;"></i> {{ wk }}</li>
+                                <li class="small d-flex align-items-start gap-2"><i data-lucide="alert-triangle" class="text-danger flex-shrink-0 mt-1 icon-14"></i> <span>{{ wk }}</span></li>
                             {% endfor %}
                         </ul>
                     </div>
@@ -407,28 +894,28 @@
         <!-- AI RECOMMENDATIONS -->
         <div class="col-lg-12">
             <div class="premium-card">
-                <h4 class="jobmatch-heading mb-4"><i data-lucide="sparkles" class="text-primary me-2" style="width:20px; height:20px; display:inline;"></i> AI Recommendations</h4>
-                
+                <h4 class="compare-heading mb-4"><i data-lucide="sparkles" class="text-primary me-2 d-inline icon-20"></i> AI Improvement Suggestions</h4>
+
                 <div class="row g-3">
                     <div class="col-md-4">
                         <div class="p-3 bg-light bg-opacity-25 border border-light-subtle rounded-4 h-100">
-                            <span class="fw-bold text-primary d-block mb-1">Resume A Recommendations</span>
-                            <p class="profile-small-text text-muted mb-3">{{ results.rec_a }}</p>
-                            <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1 profile-small-text">Est Match Score: +5%</span>
+                            <span class="fw-bold text-primary d-block mb-1">Resume A Suggestions</span>
+                            <p class="small text-muted mb-3">{{ results.rec_a }}</p>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 small">{{ results.words_a }} words analyzed</span>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="p-3 bg-light bg-opacity-25 border border-light-subtle rounded-4 h-100">
-                            <span class="fw-bold text-accent d-block mb-1" style="color:#7C3AED;">Resume B Recommendations</span>
-                            <p class="profile-small-text text-muted mb-3">{{ results.rec_b }}</p>
-                            <span class="badge bg-accent-subtle text-accent rounded-pill px-2.5 py-1 profile-small-text" style="background:rgba(124,58,237,0.1); color:#7C3AED;">Est Match Score: +8%</span>
+                            <span class="fw-bold text-purple d-block mb-1">Resume B Suggestions</span>
+                            <p class="small text-muted mb-3">{{ results.rec_b }}</p>
+                            <span class="badge badge-purple-subtle rounded-pill px-2 py-1 small">{{ results.words_b }} words analyzed</span>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="p-3 bg-light bg-opacity-25 border border-light-subtle rounded-4 h-100">
-                            <span class="fw-bold text-success d-block mb-1">Universal Suggestion</span>
-                            <p class="profile-small-text text-muted mb-3">Include measurable achievements (e.g. key performance indicators, reduced latencies) in experience logs.</p>
-                            <span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1 profile-small-text">Both Resumes</span>
+                            <span class="fw-bold text-success d-block mb-1">Universal Tip</span>
+                            <p class="small text-muted mb-3">Quantify achievements with concrete metrics (e.g., percentage improvements, time saved, users served) and mirror exact keywords from your target job description.</p>
+                            <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 small">Both Resumes</span>
                         </div>
                     </div>
                 </div>
@@ -438,23 +925,33 @@
         <!-- ACTION FOOTER BUTTONS -->
         <div class="col-lg-12">
             <div class="premium-card text-center d-flex flex-wrap gap-2 justify-content-center">
-                <a href="{{ url_for('candidate.profile') }}" class="btn btn-profile-primary rounded-pill px-4">Improve Resume A</a>
-                <a href="{{ url_for('candidate.profile') }}" class="btn btn-profile-secondary rounded-pill px-4">Improve Resume B</a>
-                <button type="button" class="btn btn-profile-secondary rounded-pill px-4" onclick="window.print()"><i data-lucide="download" class="me-1 d-inline" style="width:14px; height:14px;"></i> Download Report</button>
+                {% if results.resume_a_id %}
+                    <a href="{{ url_for('candidate.resume_detail', resume_id=results.resume_a_id) }}" class="btn btn-profile-primary rounded-pill px-4">Open Resume A Report</a>
+                {% else %}
+                    <a href="{{ url_for('candidate.resume_builder') }}" class="btn btn-profile-primary rounded-pill px-4">Edit in Resume Builder</a>
+                {% endif %}
+                {% if results.resume_b_id %}
+                    <a href="{{ url_for('candidate.resume_detail', resume_id=results.resume_b_id) }}" class="btn btn-profile-secondary rounded-pill px-4">Open Resume B Report</a>
+                {% else %}
+                    <a href="{{ url_for('candidate.resume_builder') }}" class="btn btn-profile-secondary rounded-pill px-4">Build Improved Version</a>
+                {% endif %}
+                <button type="button" class="btn btn-profile-secondary rounded-pill px-4" onclick="window.print()">
+                    <i data-lucide="download" class="me-1 d-inline icon-14"></i> Print / Save Report
+                </button>
             </div>
         </div>
 
     </div>
-    
+
     {% else %}
     <!-- EMPTY STATE -->
     <div class="premium-card text-center py-5 text-muted animate-fade-in">
         <div class="mb-3 bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center mx-auto" style="width: 72px; height: 72px;">
-            <i data-lucide="scale" style="width:36px; height:36px;"></i>
+            <i data-lucide="scale" class="icon-36"></i>
         </div>
         <h5 class="fw-bold text-main mb-2">Resume Comparison Workspace</h5>
-        <p class="profile-small-text max-width-md mx-auto mb-4" style="max-width: 480px;">
-            Select two of your resume versions from the dropdowns above and click "Compare Resumes" to begin. The AI assistant will perform full ATS checks, skills difference sets, and keyword optimization mapping.
+        <p class="small mx-auto mb-0" style="max-width: 520px;">
+            Select saved resumes or upload local PDF/DOCX files on either side, then click <strong>Compare Resumes</strong> to run a full side-by-side ATS, skills, readability, and quality comparison.
         </p>
     </div>
     {% endif %}
@@ -463,62 +960,365 @@
 
 {% block scripts %}
 <script>
+    const MAX_FILE_BYTES = 10 * 1024 * 1024;
+    const ALLOWED_EXTS = ['.pdf', '.docx'];
+    const compareRoot = document.getElementById('compareRoot');
+    const VALIDATE_URL = compareRoot.dataset.validateUrl;
+
+    const sideState = {
+        A: {
+            mode: compareRoot.dataset.initialModeA || 'existing',
+            uploadedValid: false,
+            validating: false,
+            file: null,
+            requestSeq: 0,
+            dragCounter: 0
+        },
+        B: {
+            mode: compareRoot.dataset.initialModeB || 'existing',
+            uploadedValid: false,
+            validating: false,
+            file: null,
+            requestSeq: 0,
+            dragCounter: 0
+        }
+    };
+
+    let isSubmitting = false;
+
     document.addEventListener("DOMContentLoaded", () => {
-        lucide.createIcons();
+        switchSideMode('A', sideState.A.mode);
+        switchSideMode('B', sideState.B.mode);
+
+        // Keyboard accessibility for dropzones
+        ['A', 'B'].forEach(side => {
+            const dz = document.getElementById(`dropzone${side}`);
+            if (dz) {
+                dz.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        triggerFileBrowse(side);
+                    }
+                });
+            }
+        });
+
+        const form = document.getElementById('compareForm');
+        form.addEventListener('submit', runCompareAnalysis);
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
     });
+
+    function switchSideMode(side, mode) {
+        sideState[side].mode = mode;
+        document.getElementById(`modeInput${side}`).value = mode;
+
+        const tabExisting = document.getElementById(`tabExisting${side}`);
+        const tabUpload = document.getElementById(`tabUpload${side}`);
+        const existingPane = document.getElementById(`existingPane${side}`);
+        const uploadPane = document.getElementById(`uploadPane${side}`);
+
+        if (mode === 'upload') {
+            tabUpload.classList.add('active');
+            tabExisting.classList.remove('active');
+            existingPane.classList.add('d-none');
+            uploadPane.classList.remove('d-none');
+        } else {
+            tabExisting.classList.add('active');
+            tabUpload.classList.remove('active');
+            uploadPane.classList.add('d-none');
+            existingPane.classList.remove('d-none');
+        }
+
+        updateCompareState();
+    }
+
+    function triggerFileBrowse(side) {
+        if (sideState[side].validating || isSubmitting) return;
+        const input = document.getElementById(`fileInput${side}`);
+        input.value = '';
+        input.click();
+    }
+
+    function handleDragEnter(event, side) {
+        event.preventDefault();
+        event.stopPropagation();
+        sideState[side].dragCounter++;
+        document.getElementById(`dropzone${side}`).classList.add('dragover');
+    }
+
+    function handleDragOver(event, side) {
+        event.preventDefault();
+        event.stopPropagation();
+        document.getElementById(`dropzone${side}`).classList.add('dragover');
+    }
+
+    function handleDragLeave(event, side) {
+        event.preventDefault();
+        event.stopPropagation();
+        sideState[side].dragCounter = Math.max(0, sideState[side].dragCounter - 1);
+        if (sideState[side].dragCounter === 0) {
+            document.getElementById(`dropzone${side}`).classList.remove('dragover');
+        }
+    }
+
+    function handleFileDrop(event, side) {
+        event.preventDefault();
+        event.stopPropagation();
+        sideState[side].dragCounter = 0;
+        document.getElementById(`dropzone${side}`).classList.remove('dragover');
+
+        if (sideState[side].validating || isSubmitting) return;
+        const files = event.dataTransfer && event.dataTransfer.files;
+        if (!files || files.length === 0) return;
+
+        // Assign dropped file to hidden file input so native multipart form submit carries it
+        const fileInput = document.getElementById(`fileInput${side}`);
+        try {
+            const dt = new DataTransfer();
+            dt.items.add(files[0]);
+            fileInput.files = dt.files;
+        } catch (err) {
+            // Fallback for browsers restricting DataTransfer assignment
+        }
+        handleFileSelected(side, files);
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function showSideError(side, message) {
+        const box = document.getElementById(`errorBox${side}`);
+        const text = document.getElementById(`errorText${side}`);
+        text.textContent = message;
+        box.classList.remove('d-none');
+    }
+
+    function clearSideError(side) {
+        document.getElementById(`errorBox${side}`).classList.add('d-none');
+        document.getElementById(`errorText${side}`).textContent = '';
+    }
+
+    function setDropLoading(side, loading) {
+        const idle = document.getElementById(`dropIdle${side}`);
+        const loader = document.getElementById(`dropLoading${side}`);
+        if (loading) {
+            idle.classList.add('d-none');
+            loader.classList.remove('d-none');
+            loader.classList.add('d-flex');
+        } else {
+            loader.classList.add('d-none');
+            loader.classList.remove('d-flex');
+            idle.classList.remove('d-none');
+        }
+    }
+
+    async function handleFileSelected(side, fileList) {
+        clearSideError(side);
+        if (!fileList || fileList.length === 0) return;
+        const file = fileList[0];
+
+        const extIndex = file.name.lastIndexOf('.');
+        const ext = extIndex >= 0 ? file.name.slice(extIndex).toLowerCase() : '';
+        if (!ALLOWED_EXTS.includes(ext)) {
+            resetUploadVisuals(side, true);
+            showSideError(side, `Unsupported format "${ext || 'unknown'}". Please upload a PDF or DOCX file.`);
+            return;
+        }
+        if (file.size === 0) {
+            resetUploadVisuals(side, true);
+            showSideError(side, 'The selected file is empty. Please choose a valid PDF or DOCX resume.');
+            return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+            resetUploadVisuals(side, true);
+            showSideError(side, `File exceeds the 10 MB maximum limit (${formatFileSize(file.size)}).`);
+            return;
+        }
+
+        // Validate & check text readability on backend (no permanent save)
+        const seq = ++sideState[side].requestSeq;
+        sideState[side].validating = true;
+        sideState[side].uploadedValid = false;
+        sideState[side].file = null;
+
+        document.getElementById(`fileCard${side}`).classList.add('d-none');
+        document.getElementById(`dropzone${side}`).classList.remove('d-none');
+        setDropLoading(side, true);
+        updateCompareState();
+
+        const formData = new FormData();
+        formData.append('resume_file', file);
+
+        try {
+            const response = await fetch(VALIDATE_URL, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData
+            });
+            if (seq !== sideState[side].requestSeq) return; // stale response
+
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                throw new Error('Unexpected server response. Please refresh and sign in again.');
+            }
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Could not validate this resume file.');
+            }
+
+            sideState[side].file = file;
+            sideState[side].uploadedValid = true;
+
+            document.getElementById(`fileName${side}`).textContent = data.filename || file.name;
+            document.getElementById(`fileSize${side}`).textContent = data.size_label || formatFileSize(file.size);
+            document.getElementById(`fileWords${side}`).textContent = `${data.word_count} words extracted`;
+
+            document.getElementById(`dropzone${side}`).classList.add('d-none');
+            document.getElementById(`fileCard${side}`).classList.remove('d-none');
+            if (window.lucide) lucide.createIcons();
+        } catch (err) {
+            if (seq !== sideState[side].requestSeq) return;
+            resetUploadVisuals(side, true);
+            showSideError(side, err.message || 'Unable to read the selected file.');
+        } finally {
+            if (seq === sideState[side].requestSeq) {
+                sideState[side].validating = false;
+                setDropLoading(side, false);
+                updateCompareState();
+            }
+        }
+    }
+
+    function resetUploadVisuals(side, clearInput = true) {
+        sideState[side].uploadedValid = false;
+        sideState[side].file = null;
+        if (clearInput) {
+            const input = document.getElementById(`fileInput${side}`);
+            if (input) input.value = '';
+        }
+        document.getElementById(`fileCard${side}`).classList.add('d-none');
+        document.getElementById(`dropzone${side}`).classList.remove('d-none');
+        setDropLoading(side, false);
+    }
+
+    function removeUploadedFile(side) {
+        sideState[side].requestSeq++;
+        sideState[side].validating = false;
+        clearSideError(side);
+        resetUploadVisuals(side, true);
+        updateCompareState();
+    }
+
+    function isSideReady(side) {
+        const st = sideState[side];
+        if (st.mode === 'upload') {
+            return st.uploadedValid && !st.validating && st.file !== null;
+        }
+        const select = document.getElementById(`selectResume${side}`);
+        return Boolean(select && select.value);
+    }
+
+    function updateStatusBadge(side) {
+        const badge = document.getElementById(`statusBadge${side}`);
+        const st = sideState[side];
+        if (st.mode === 'upload' && st.validating) {
+            badge.className = 'badge bg-warning-subtle text-warning rounded-pill small';
+            badge.textContent = 'Validating...';
+        } else if (isSideReady(side)) {
+            badge.className = 'badge bg-success-subtle text-success rounded-pill small';
+            badge.textContent = 'Ready';
+        } else {
+            badge.className = 'badge bg-secondary-subtle text-secondary rounded-pill small';
+            badge.textContent = st.mode === 'upload' ? 'Awaiting File' : 'Select Resume';
+        }
+    }
+
+    function updateCompareState() {
+        const readyA = isSideReady('A');
+        const readyB = isSideReady('B');
+        const anyValidating = sideState.A.validating || sideState.B.validating;
+
+        updateStatusBadge('A');
+        updateStatusBadge('B');
+
+        const submitBtn = document.getElementById('compareSubmitBtn');
+        const hint = document.getElementById('compareReadyHint');
+        submitBtn.disabled = !(readyA && readyB) || anyValidating || isSubmitting;
+
+        if (anyValidating) {
+            hint.textContent = 'Please wait while we validate your uploaded resume file...';
+        } else if (readyA && readyB) {
+            hint.textContent = 'Both resumes are ready. Click Compare Resumes to start analysis.';
+        } else if (!readyA && !readyB) {
+            hint.textContent = 'Provide both Resume A and Resume B (select saved or upload PDF/DOCX) to enable comparison.';
+        } else if (!readyA) {
+            hint.textContent = sideState.A.mode === 'upload' ? 'Upload a valid PDF or DOCX file for Resume A.' : 'Select a saved resume for Resume A.';
+        } else {
+            hint.textContent = sideState.B.mode === 'upload' ? 'Upload a valid PDF or DOCX file for Resume B.' : 'Select a saved resume for Resume B.';
+        }
+    }
 
     function runCompareAnalysis(event) {
         event.preventDefault();
-        
+        if (isSubmitting || !isSideReady('A') || !isSideReady('B') || sideState.A.validating || sideState.B.validating) {
+            return;
+        }
+        isSubmitting = true;
+
         const btnText = document.getElementById('compareBtnText');
         const spinner = document.getElementById('compareBtnSpinner');
         const loaderSection = document.getElementById('compareLoaderSection');
         const submitBtn = document.getElementById('compareSubmitBtn');
-        
+
         submitBtn.disabled = true;
-        btnText.innerText = "Comparing...";
+        btnText.textContent = 'Comparing...';
         spinner.classList.remove('d-none');
-        
-        // Scroll to loading list
+
         loaderSection.classList.remove('d-none');
-        loaderSection.scrollIntoView({ behavior: 'smooth' });
-        
+        loaderSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
         const steps = [
             { id: 'step-read-a', label: 'Reading Resume A' },
             { id: 'step-read-b', label: 'Reading Resume B' },
-            { id: 'step-skills', label: 'Comparing Skills' },
-            { id: 'step-ats', label: 'Checking ATS Score' },
+            { id: 'step-skills', label: 'Comparing Technical & Soft Skills' },
+            { id: 'step-ats', label: 'Calculating ATS Scores & Readability' },
             { id: 'step-insights', label: 'Generating AI Insights' }
         ];
-        
+
         let currentStepIndex = 0;
-        
+
         function runNextStep() {
             if (currentStepIndex > 0) {
                 const prev = steps[currentStepIndex - 1];
                 const prevEl = document.getElementById(prev.id);
                 if (prevEl) {
-                    prevEl.className = "text-success fw-medium mb-2 d-flex align-items-center gap-2";
-                    prevEl.innerHTML = `<i data-lucide="check-circle" style="width:16px; height:16px; color:#10B981;"></i> ${prev.label} ✓`;
+                    prevEl.className = 'text-success fw-medium d-flex align-items-center gap-2 compare-body';
+                    prevEl.innerHTML = `<i data-lucide="check-circle" class="icon-16 text-success"></i> ${prev.label}`;
                 }
             }
-            
+
             if (currentStepIndex < steps.length) {
                 const curr = steps[currentStepIndex];
                 const currEl = document.getElementById(curr.id);
                 if (currEl) {
-                    currEl.className = "text-primary fw-bold mb-2 d-flex align-items-center gap-2 animate-pulse";
+                    currEl.className = 'text-primary fw-bold d-flex align-items-center gap-2 compare-body';
                     currEl.innerHTML = `<span class="spinner-border spinner-border-sm"></span> ${curr.label}...`;
                 }
                 currentStepIndex++;
-                lucide.createIcons();
-                setTimeout(runNextStep, 800);
+                if (window.lucide) lucide.createIcons();
+                setTimeout(runNextStep, 350);
             } else {
-                // Done - submit the form
+                // Submit natively via multipart/form-data (carries both uploaded File inputs)
                 document.getElementById('compareForm').submit();
             }
         }
-        
+
         runNextStep();
     }
 </script>

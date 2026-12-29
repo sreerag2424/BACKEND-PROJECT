@@ -17,7 +17,7 @@ def create_app(config_class=None):
                 line = line.strip()
                 if line and not line.startswith('#') and '=' in line:
                     k, v = line.split('=', 1)
-                    os.environ[k.strip()] = v.strip().strip("'").strip('"')
+                    os.environ.setdefault(k.strip(), v.strip().strip("'").strip('"'))
 
     if config_class is None:
         from config import Config
@@ -33,16 +33,53 @@ def create_app(config_class=None):
     
     @login_manager.user_loader
     def load_user(user_id):
-        return User.query.get(int(user_id))
+        return db.session.get(User, int(user_id))
         
     # Register Blueprints
     from app.views.auth import auth_bp
     from app.views.candidate import candidate_bp
     from app.views.admin import admin_bp
+    from app.views.settings import settings_bp
     
     app.register_blueprint(auth_bp)
     app.register_blueprint(candidate_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(settings_bp)
+
+    # Server-enforced session revocation & auto-logout expiration
+    @app.before_request
+    def enforce_session_security():
+        from datetime import datetime, timedelta
+        from flask import request, session, redirect, url_for, flash, jsonify
+        from flask_login import current_user, logout_user
+        from app.models import UserSession, UserSettings
+
+        if request.endpoint == 'static' or not request.path or request.path.startswith('/static/'):
+            return None
+        if not current_user.is_authenticated:
+            return None
+
+        sid = session.get('sid')
+        if not sid:
+            return None
+
+        user_sess = UserSession.query.filter_by(session_token=sid, user_id=current_user.id).first()
+        now = datetime.utcnow()
+        if not user_sess or user_sess.is_revoked or user_sess.expires_at < now:
+            logout_user()
+            session.pop('sid', None)
+            if request.path.startswith('/api/') or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return jsonify({'error': 'Session expired or revoked. Please sign in again.'}), 401
+            flash('Your session has expired or was revoked. Please sign in again.', 'warning')
+            return redirect(url_for('auth.login'))
+
+        if (now - user_sess.last_active_at).total_seconds() >= 60:
+            settings = UserSettings.query.filter_by(user_id=current_user.id).first()
+            timeout_mins = settings.auto_logout_minutes if settings and settings.auto_logout_minutes in (15, 30, 60) else 30
+            user_sess.last_active_at = now
+            user_sess.expires_at = now + timedelta(minutes=timeout_mins)
+            db.session.commit()
+        return None
     
     # Create DB tables
     with app.app_context():
@@ -95,7 +132,14 @@ def migrate_database(app):
                     'work_preference': 'VARCHAR(120)',
                     'job_status': 'VARCHAR(120)',
                     'status': "VARCHAR(20) DEFAULT 'Active'",
-                    'last_login': 'DATETIME'
+                    'last_login': 'DATETIME',
+                    'email_verified': 'BOOLEAN DEFAULT 0',
+                    'email_verified_at': 'DATETIME',
+                    'recovery_email': 'VARCHAR(120)',
+                    'totp_enabled': 'BOOLEAN DEFAULT 0',
+                    'totp_secret_enc': 'VARCHAR(512)',
+                    'recovery_codes_json': 'TEXT',
+                    'password_changed_at': 'DATETIME'
                 }
                 
                 for col_name, col_type in new_columns.items():

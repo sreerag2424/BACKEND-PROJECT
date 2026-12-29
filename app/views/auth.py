@@ -1,10 +1,22 @@
 import secrets
+from datetime import datetime
+from urllib.parse import quote
 import requests
 from flask import Blueprint, render_template, redirect, url_for, flash, request, session, current_app, make_response
 from flask_login import login_user, logout_user, login_required, current_user
 from app.models import db, User
 from app.utils.jwt_auth import generate_token, decode_token
 from app.utils.mail import send_reset_email
+from app.utils.security import (
+    check_rate_limit,
+    consume_recovery_code,
+    create_user_session,
+    decrypt_secret,
+    detect_suspicious_login,
+    log_security_event,
+    revoke_current_session,
+    verify_totp_code,
+)
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -64,32 +76,101 @@ def login():
         return redirect(url_for('candidate.dashboard'))
         
     if request.method == 'POST':
-        email = request.form.get('email')
-        password = request.form.get('password')
+        email = (request.form.get('email') or '').strip()
+        password = request.form.get('password') or ''
         remember = True if request.form.get('remember') else False
+
+        allowed, retry = check_rate_limit(f"login:{request.remote_addr}:{email.lower()}", max_attempts=10, window_seconds=300)
+        if not allowed:
+            flash(f'Too many login attempts. Please wait {retry} seconds and try again.', 'danger')
+            return redirect(url_for('auth.login'))
         
         user = User.query.filter_by(email=email).first()
         if not user or not user.check_password(password):
+            if user:
+                log_security_event(user.id, 'login_failed', 'Failed password sign-in attempt.', request, is_suspicious=True)
             flash('Invalid email or password.', 'danger')
             return redirect(url_for('auth.login'))
-            
-        login_user(user, remember=remember)
-        
-        # Generate JWT token
-        jwt_token = generate_token(user.id)
-        
-        next_url = url_for('admin.admin_dashboard') if user.role == 'admin' else url_for('candidate.dashboard')
-        response = make_response(redirect(next_url))
-        response.set_cookie('jwt_token', jwt_token, httponly=True, max_age=3600*24*7 if remember else 3600)
-        
-        flash('Successfully logged in!', 'success')
-        return response
+
+        if user.status == 'Suspended':
+            flash('Your account has been suspended. Please contact an administrator.', 'danger')
+            return redirect(url_for('auth.login'))
+
+        if user.totp_enabled:
+            session['pending_2fa_user_id'] = user.id
+            session['pending_2fa_remember'] = remember
+            return redirect(url_for('auth.verify_2fa'))
+
+        return _finalize_login(user, remember=remember, method='password')
         
     return render_template('login.html')
+
+def _finalize_login(user, remember=False, method='password'):
+    is_susp, susp_reason = detect_suspicious_login(user.id, request)
+    user.last_login = datetime.utcnow()
+    db.session.commit()
+
+    login_user(user, remember=remember)
+    create_user_session(user, request, remember=remember)
+    log_security_event(
+        user.id,
+        'login_success',
+        f'Signed in via {method}.' + (f' ({susp_reason})' if is_susp else ''),
+        request,
+        is_suspicious=is_susp,
+    )
+    if is_susp:
+        flash(f'Security Notice: {susp_reason}. If this was not you, change your password in Settings.', 'warning')
+    else:
+        flash('Successfully logged in!' if method == 'password' else f'Successfully logged in with Google as {user.username}!', 'success')
+
+    jwt_token = generate_token(user.id)
+    next_url = url_for('admin.admin_dashboard') if user.role == 'admin' else url_for('candidate.dashboard')
+    response = make_response(redirect(next_url))
+    response.set_cookie('jwt_token', jwt_token, httponly=True, max_age=3600*24*7 if remember else 3600)
+    return response
+
+@auth_bp.route('/auth/2fa', methods=['GET', 'POST'])
+def verify_2fa():
+    pending_id = session.get('pending_2fa_user_id')
+    if not pending_id:
+        return redirect(url_for('auth.login'))
+
+    user = db.session.get(User, pending_id)
+    if not user or not user.totp_enabled:
+        session.pop('pending_2fa_user_id', None)
+        session.pop('pending_2fa_remember', None)
+        return redirect(url_for('auth.login'))
+
+    if request.method == 'POST':
+        allowed, retry = check_rate_limit(f"2fa_login:{user.id}", max_attempts=6, window_seconds=300)
+        if not allowed:
+            flash(f'Too many 2FA attempts. Please wait {retry} seconds.', 'danger')
+            return render_template('verify_2fa.html')
+
+        code = (request.form.get('code') or '').strip()
+        secret = decrypt_secret(user.totp_secret_enc)
+        valid_totp = bool(secret and verify_totp_code(secret, code))
+        valid_recovery = False if valid_totp else consume_recovery_code(user, code)
+
+        if not valid_totp and not valid_recovery:
+            log_security_event(user.id, 'login_failed', 'Failed 2FA verification attempt.', request, is_suspicious=True)
+            flash('Invalid verification or recovery code. Please try again.', 'danger')
+            return render_template('verify_2fa.html')
+
+        remember = bool(session.pop('pending_2fa_remember', False))
+        session.pop('pending_2fa_user_id', None)
+        if valid_recovery:
+            log_security_event(user.id, 'recovery_code_used', 'Signed in using a one-time recovery code.', request, is_suspicious=True)
+        return _finalize_login(user, remember=remember, method='password+2FA' if valid_totp else 'recovery_code')
+
+    return render_template('verify_2fa.html')
 
 @auth_bp.route('/logout')
 @login_required
 def logout():
+    log_security_event(current_user.id, 'logout', 'Signed out of session.', request)
+    revoke_current_session()
     logout_user()
     response = make_response(redirect(url_for('auth.login')))
     response.delete_cookie('jwt_token')
@@ -114,10 +195,10 @@ def google_login():
     google_auth_url = (
         "https://accounts.google.com/o/oauth2/v2/auth"
         f"?response_type=code"
-        f"&client_id={client_id}"
-        f"&redirect_uri={redirect_uri}"
+        f"&client_id={quote(client_id, safe='')}"
+        f"&redirect_uri={quote(redirect_uri, safe='')}"
         f"&scope=openid%20email%20profile"
-        f"&state={state}"
+        f"&state={quote(state, safe='')}"
     )
     return redirect(google_auth_url)
 
@@ -147,7 +228,7 @@ def google_callback():
     }
     
     try:
-        token_resp = requests.post(token_url, data=data)
+        token_resp = requests.post(token_url, data=data, timeout=15)
         token_data = token_resp.json()
         access_token = token_data.get('access_token')
         
@@ -156,7 +237,7 @@ def google_callback():
             return redirect(url_for('auth.login'))
             
         userinfo_url = "https://www.googleapis.com/oauth2/v3/userinfo"
-        userinfo_resp = requests.get(userinfo_url, headers={'Authorization': f'Bearer {access_token}'})
+        userinfo_resp = requests.get(userinfo_url, headers={'Authorization': f'Bearer {access_token}'}, timeout=15)
         user_info = userinfo_resp.json()
         
         email = user_info.get('email')
@@ -194,21 +275,18 @@ def google_callback():
             if not user.profile_pic:
                 user.profile_pic = profile_pic
                 updated = True
-            if updated:
-                db.session.commit()
+            if user.status == 'Suspended':
+                flash('Your account has been suspended. Please contact an administrator.', 'danger')
+                return redirect(url_for('auth.login'))
+            user.last_login = datetime.utcnow()
+            db.session.commit()
                 
-        # Log user in using Flask-Login session
-        login_user(user)
-        
-        # Generate JWT token
-        jwt_token = generate_token(user.id)
-        
-        next_url = url_for('admin.admin_dashboard') if user.role == 'admin' else url_for('candidate.dashboard')
-        response = make_response(redirect(next_url))
-        response.set_cookie('jwt_token', jwt_token, httponly=True, max_age=3600*24*7)
-        
-        flash(f'Successfully logged in with Google as {user.username}!', 'success')
-        return response
+        if user.totp_enabled:
+            session['pending_2fa_user_id'] = user.id
+            session['pending_2fa_remember'] = True
+            return redirect(url_for('auth.verify_2fa'))
+
+        return _finalize_login(user, remember=True, method='Google OAuth')
         
     except Exception as e:
         flash(f'An error occurred during Google authentication: {str(e)}', 'danger')
@@ -221,10 +299,12 @@ def google_callback():
 @auth_bp.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():
     if current_user.is_authenticated:
+        if current_user.role == 'admin':
+            return redirect(url_for('admin.admin_dashboard'))
         return redirect(url_for('candidate.dashboard'))
         
     if request.method == 'POST':
-        email = request.form.get('email')
+        email = (request.form.get('email') or '').strip()
         if not email:
             flash('Email is required.', 'danger')
             return redirect(url_for('auth.forgot_password'))
@@ -246,6 +326,8 @@ def forgot_password():
 @auth_bp.route('/reset-password/<token>', methods=['GET', 'POST'])
 def reset_password(token):
     if current_user.is_authenticated:
+        if current_user.role == 'admin':
+            return redirect(url_for('admin.admin_dashboard'))
         return redirect(url_for('candidate.dashboard'))
         
     payload = decode_token(token)
@@ -253,7 +335,12 @@ def reset_password(token):
         flash('The password reset link is invalid or has expired.', 'danger')
         return redirect(url_for('auth.forgot_password'))
         
-    user = User.query.get(payload['sub'])
+    try:
+        user_id = int(payload['sub'])
+    except (TypeError, ValueError):
+        flash('The password reset link is invalid or has expired.', 'danger')
+        return redirect(url_for('auth.forgot_password'))
+    user = db.session.get(User, user_id)
     if not user:
         flash('User not found.', 'danger')
         return redirect(url_for('auth.forgot_password'))
@@ -264,6 +351,10 @@ def reset_password(token):
         
         if not password or not confirm_password:
             flash('Password fields are required.', 'danger')
+            return render_template('reset_password.html', token=token)
+
+        if len(password) < 6:
+            flash('Password must be at least 6 characters long.', 'danger')
             return render_template('reset_password.html', token=token)
             
         if password != confirm_password:

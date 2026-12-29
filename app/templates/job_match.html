@@ -3,8 +3,6 @@
 {% block title %}Job Match 2.0 - Compatibility Analysis{% endblock %}
 
 {% block head %}
-<!-- Lucide Icons -->
-<script src="https://unpkg.com/lucide@latest"></script>
 <style>
     /* Styling constraints matching specifications */
     .jobmatch-title {
@@ -242,7 +240,7 @@
                         <span class="fw-bold text-primary jobmatch-body">{{ results.compatibility_score }}%</span>
                     </div>
                     <div class="progress rounded-pill bg-dark-subtle" style="height: 10px;">
-                        <div class="progress-bar bg-gradient rounded-pill" style="width: {{ results.compatibility_score }}%;"></div>
+                        <div class="progress-bar bg-gradient rounded-pill" data-width="{{ results.compatibility_score }}"></div>
                     </div>
                 </div>
 
@@ -316,7 +314,7 @@
                         <span class="fw-bold text-success">{{ results.readiness }}%</span>
                     </div>
                     <div class="progress rounded-pill bg-dark-subtle mb-3" style="height: 8px;">
-                        <div class="progress-bar bg-success rounded-pill" style="width: {{ results.readiness }}%;"></div>
+                        <div class="progress-bar bg-success rounded-pill" data-width="{{ results.readiness }}"></div>
                     </div>
                     <p class="profile-small-text text-muted mb-0">
                         Based on skills, resume layout score, and target keyword compliance, you're almost ready for this role.
@@ -473,5 +471,14 @@
         
         runNextStep();
     }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        document.querySelectorAll('.progress-bar[data-width]').forEach(el => {
+            const val = parseFloat(el.dataset.width);
+            if (!Number.isNaN(val)) {
+                el.style.width = `${Math.max(0, Math.min(100, val))}%`;
+            }
+        });
+    });
 </script>
 {% endblock %}

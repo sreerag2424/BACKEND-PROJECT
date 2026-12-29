@@ -87,10 +87,10 @@ def extract_text(file_path):
         return extract_text_from_txt(file_path)
     return ""
 
-def parse_skills_from_text(text, user_id):
+def parse_skills_from_text(text, user_id, persist_skills=True):
     """
     Scans the resume text against the database of master skills,
-    identifies matching skills, and associates them with the user.
+    identifies matching skills, and optionally associates them with the user.
     """
     if not text:
         return []
@@ -111,34 +111,37 @@ def parse_skills_from_text(text, user_id):
         if re.search(pattern, text, re.IGNORECASE):
             matched_skills.append(skill)
             
-            # Check if user already has this skill
-            existing = UserSkill.query.filter_by(user_id=user_id, skill_id=skill.id).first()
-            if not existing:
-                user_skill = UserSkill(
-                    user_id=user_id,
-                    skill_id=skill.id,
-                    proficiency='Intermediate',
-                    source='parsed'
-                )
-                db.session.add(user_skill)
+            if persist_skills and user_id:
+                # Check if user already has this skill
+                existing = UserSkill.query.filter_by(user_id=user_id, skill_id=skill.id).first()
+                if not existing:
+                    user_skill = UserSkill(
+                        user_id=user_id,
+                        skill_id=skill.id,
+                        proficiency='Intermediate',
+                        source='parsed'
+                    )
+                    db.session.add(user_skill)
                 
-    try:
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback()
-        print(f"Error saving parsed skills: {e}")
+    if persist_skills and user_id:
+        try:
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            print(f"Error saving parsed skills: {e}")
         
     return matched_skills
 
-def analyze_resume(text, user_id):
+def analyze_resume(text, user_id, persist_skills=True):
     """
     Runs the AI Resume Analyzer Workflow.
     Uses Google Gemini API if GEMINI_API_KEY is configured, else falls back to robust local rule-based heuristics.
+    Set persist_skills=False for temporary comparisons so user profile skills are not modified.
     """
     api_key = current_app.config.get('GEMINI_API_KEY')
     
     from app.models import User
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
     skills_list = [us.skill.name for us in user.skills] if user and user.skills else []
     skills_str = ", ".join(skills_list) if skills_list else "None selected yet (evaluate based on text details)"
     
@@ -220,19 +223,20 @@ def analyze_resume(text, user_id):
                 
                 # Check for standard return keys or write them if missing
                 analysis.setdefault('course_recommendations', analysis.get('roadmap', 'Study missing skills on freeCodeCamp / Coursera.'))
-                return populate_flat_fields_for_compatibility(analysis, text, user_id)
+                return populate_flat_fields_for_compatibility(analysis, text, user_id, persist_skills=persist_skills)
         except Exception as e:
             print(f"Gemini resume analysis failed: {e}. Falling back to rule-based engine.")
             
     # 2. Rule-based Heuristics Fallback Engine
-    return populate_flat_fields_for_compatibility(run_local_heuristics(text, user_id), text, user_id)
+    return populate_flat_fields_for_compatibility(run_local_heuristics(text, user_id, persist_skills=persist_skills), text, user_id, skills_already_synced=True, persist_skills=persist_skills)
 
-def populate_flat_fields_for_compatibility(analysis, text, user_id):
+def populate_flat_fields_for_compatibility(analysis, text, user_id, skills_already_synced=False, persist_skills=True):
     """
     Ensures legacy database columns are correctly synced with JSON output.
     """
     # Sync skills to UserSkill database
-    parse_skills_from_text(text, user_id)
+    if not skills_already_synced and persist_skills:
+        parse_skills_from_text(text, user_id, persist_skills=True)
     
     # Format sub-items to strings for flat columns
     projects_list = []
@@ -252,9 +256,19 @@ def populate_flat_fields_for_compatibility(analysis, text, user_id):
     analysis['specialization'] = analysis.get('specialization', 'General Engineering')
     analysis['projects'] = projects_str
     analysis['certifications'] = cert_str
-    analysis['experience_years'] = float(analysis.get('experience_years') or 0.0)
+    try:
+        analysis['experience_years'] = float(str(analysis.get('experience_years') or 0.0).strip())
+    except (TypeError, ValueError):
+        analysis['experience_years'] = 0.0
     analysis['predicted_job_role'] = analysis.get('predicted_job_role', 'Associate Systems Engineer')
-    analysis['resume_score'] = int(analysis.get('ats_score') or 60)
+    try:
+        raw_score = analysis.get('ats_score')
+        if raw_score is None or raw_score == '':
+            analysis['resume_score'] = 60
+        else:
+            analysis['resume_score'] = int(float(str(raw_score).replace('%', '').strip()))
+    except (TypeError, ValueError):
+        analysis['resume_score'] = 60
     
     # missing skills
     ms = analysis.get('missing_skills')
@@ -294,7 +308,7 @@ def populate_flat_fields_for_compatibility(analysis, text, user_id):
     
     return analysis
 
-def run_local_heuristics(text, user_id):
+def run_local_heuristics(text, user_id, persist_skills=True):
     """
     Runs fully local rule-based regex parsing and heuristics.
     Provides complete structured dict compatible with all 32 specifications.
@@ -353,12 +367,12 @@ def run_local_heuristics(text, user_id):
         specialization = "Nursing" if re.search(r'\bnurse\b', text, re.I) else "General Medicine"
 
     # Extract database skills
-    matched_skills = parse_skills_from_text(text, user_id)
+    matched_skills = parse_skills_from_text(text, user_id, persist_skills=persist_skills)
     skills_list = [s.name for s in matched_skills]
     
-    # Differentiate Tech vs Soft
-    tech_skills = [s.name for s in matched_skills if s.category not in ['Soft Skill', 'Aptitude Topic']]
-    soft_skills = [s.name for s in matched_skills if s.category == 'Soft Skill']
+    # Differentiate Tech vs Soft (seed uses 'Soft Skills', legacy rows may use 'Soft Skill')
+    tech_skills = [s.name for s in matched_skills if s.category not in ['Soft Skill', 'Soft Skills', 'Aptitude Topic', 'Aptitude']]
+    soft_skills = [s.name for s in matched_skills if s.category in ['Soft Skill', 'Soft Skills']]
     if not soft_skills:
         # Fallback soft skills detection
         commons = ['communication', 'leadership', 'problem solving', 'teamwork', 'time management', 'adaptability', 'creativity']
@@ -377,9 +391,11 @@ def run_local_heuristics(text, user_id):
     else:
         intervals = re.findall(r'\b(20\d{2})\s*(?:-|to)\s*(Present|20\d{2})\b', text, re.I)
         total_months = 0
+        from datetime import date
+        current_year = date.today().year
         for start, end in intervals:
             start_yr = int(start)
-            end_yr = 2026 if end.lower() == 'present' else int(end)
+            end_yr = current_year if end.lower() == 'present' else int(end)
             diff = max(0, end_yr - start_yr)
             total_months += diff * 12
         if total_months > 0:

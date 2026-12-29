@@ -1,6 +1,6 @@
 from functools import wraps
 from flask import request, jsonify, g, current_app
-from app.models import User
+from app.models import db, User
 import jwt
 from datetime import datetime, timedelta
 
@@ -11,7 +11,7 @@ def generate_token(user_id, expires_in=3600):
     payload = {
         'exp': datetime.utcnow() + timedelta(seconds=expires_in),
         'iat': datetime.utcnow(),
-        'sub': user_id  # standard 'sub' claim for user ID
+        'sub': str(user_id)  # standard 'sub' claim for user ID
     }
     return jwt.encode(payload, current_app.config['JWT_SECRET_KEY'], algorithm='HS256')
 
@@ -51,7 +51,11 @@ def jwt_required(f):
         if not payload or 'sub' not in payload:
             return jsonify({'message': 'Token is invalid or has expired!'}), 401
             
-        user = User.query.get(payload['sub'])
+        try:
+            user_id = int(payload['sub'])
+        except (TypeError, ValueError):
+            return jsonify({'message': 'Token is invalid!'}), 401
+        user = db.session.get(User, user_id)
         if not user:
             return jsonify({'message': 'User not found!'}), 401
             

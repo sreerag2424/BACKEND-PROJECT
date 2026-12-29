@@ -3,8 +3,6 @@
 {% block title %}Interview Arena - Master Coach{% endblock %}
 
 {% block head %}
-<!-- Lucide Icons -->
-<script src="https://unpkg.com/lucide@latest"></script>
 <style>
     /* Styling constraints matching specifications */
     .arena-title {
@@ -47,7 +45,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="row justify-content-center py-4">
+<div class="row justify-content-center py-4" id="interviewRoot" data-session-id="{{ session.id }}" data-question-id="{{ question.id }}">
     <div class="col-md-9 col-lg-8">
         
         <!-- HEADER STATS -->
@@ -63,7 +61,7 @@
 
         <div class="progress rounded-pill bg-dark-subtle mb-4" style="height: 6px;">
             {% set progress = ((current_num - 1) / total_num * 100) | int %}
-            <div class="progress-bar bg-gradient rounded-pill" role="progressbar" style="width: {{ progress }}%;"></div>
+            <div class="progress-bar bg-gradient rounded-pill" role="progressbar" data-width="{{ progress }}"></div>
         </div>
 
         <!-- MAIN QUESTION CARD -->
@@ -137,10 +135,17 @@
 
 {% block scripts %}
 <script>
-    const SESSION_ID = {{ session.id }};
-    const QUESTION_ID = {{ question.id }};
+    const interviewRoot = document.getElementById("interviewRoot");
+    const SESSION_ID = Number(interviewRoot.dataset.sessionId);
+    const QUESTION_ID = Number(interviewRoot.dataset.questionId);
     
     document.addEventListener("DOMContentLoaded", () => {
+        document.querySelectorAll('.progress-bar[data-width]').forEach(el => {
+            const val = parseFloat(el.dataset.width);
+            if (!Number.isNaN(val)) {
+                el.style.width = `${Math.max(0, Math.min(100, val))}%`;
+            }
+        });
         lucide.createIcons();
     });
 

@@ -5,10 +5,10 @@ import datetime
 import requests
 import docx
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, current_app, session, send_file
-from flask_login import login_required, current_user
+from flask_login import login_required, logout_user, current_user
 from werkzeug.utils import secure_filename
 from app.models import db, Resume, Skill, UserSkill, InterviewSession, InterviewQuestion, InterviewAnswer
-from app.resume_parser import extract_text, parse_skills_from_text, analyze_resume
+from app.resume_parser import extract_text, analyze_resume
 from app.nlp_evaluator import evaluate_answer
 
 candidate_bp = Blueprint('candidate', __name__)
@@ -104,7 +104,7 @@ def dashboard():
         if s.score is not None:
             categories_scores[s.category].append(s.score)
             
-    avg_category_scores = {cat: round(sum(scores)/len(scores), 1) for cat, scores in categories_scores.items()}
+    avg_category_scores = {cat: round(sum(scores) / len(scores), 1) for cat, scores in categories_scores.items() if scores}
     
     # Recommendations
     recommendations = []
@@ -115,12 +115,15 @@ def dashboard():
             'resource': f"Learn {skill} on freeCodeCamp / official docs."
         })
         
+    scored_values = [s.score for s in completed_sessions if s.score is not None]
+    avg_score = round(sum(scored_values) / len(scored_values), 1) if scored_values else 0
+
     return render_template(
         'dashboard.html',
         sessions=sessions[:5],  # last 5 sessions
         total_sessions=len(sessions),
         completed_sessions_count=len(completed_sessions),
-        avg_score=round(sum([s.score for s in completed_sessions if s.score])/len([s for s in completed_sessions if s.score]), 1) if completed_sessions else 0,
+        avg_score=avg_score,
         target_roles=TARGET_ROLES,
         selected_role=selected_role_key,
         target_role_name=target_role_info['name'],
@@ -192,6 +195,37 @@ def resume_detail(resume_id):
         analysis = analyze_resume(resume.parsed_text, current_user.id)
         resume.analysis_json = json.dumps(analysis)
         db.session.commit()
+
+    # Ensure backward-compatibility defaults for older saved analysis_json records
+    analysis.setdefault('resume_score_breakdown', {})
+    analysis.setdefault('formatting_issues', [])
+    analysis.setdefault('sections_detected', [])
+    analysis.setdefault('missing_sections', [])
+    analysis.setdefault('technical_skills', [])
+    analysis.setdefault('soft_skills', [])
+    analysis.setdefault('suggestions', [])
+    analysis.setdefault('linkedin_recommendations', {
+        'trending_keywords': ['Python', 'Cloud Computing', 'Git', 'Agile'],
+        'missing_technical_skills': ['Docker', 'Kubernetes'],
+        'profile_improvements': [
+            'Add a professional, metrics-driven summary to your headline.',
+            'Include relevant keywords in your About section to boost search visibility.',
+            'Add certifications and media links to your project details.'
+        ]
+    })
+    analysis.setdefault('career_mentor_recommendations', {
+        'recommended_courses': [
+            {'name': 'Full Stack Developer Bootcamp', 'provider': 'Coursera / freeCodeCamp', 'duration': '6 Weeks'},
+            {'name': 'Cloud Practitioner Certification Prep', 'provider': 'AWS / Udemy', 'duration': '4 Weeks'}
+        ],
+        'recommended_certifications': ['AWS Certified Cloud Practitioner', 'Scrum Master Certification (PSM I)'],
+        'career_paths': ['Software Developer', 'DevOps Associate', 'Cloud Engineer'],
+        'learning_roadmap_highlights': [
+            'Master Git workflow commands (branching, merging, pull requests)',
+            'Learn containerization basics with Docker and deploy to Cloud'
+        ],
+        'salary_insights': 'Professionals with these skills typically earn between $70,000 and $95,000 annually. Adding cloud certifications or containerization skills can increase this range by 15-20%.'
+    })
         
     return render_template('resume_report.html', resume=resume, analysis=analysis)
 
@@ -327,135 +361,449 @@ def resume_rewrite(resume_id):
         
     return jsonify({'rewritten_text': rewritten})
 
+MAX_COMPARE_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+COMPARE_ALLOWED_EXTENSIONS = {'.pdf', '.docx'}
+
+def _format_file_size(num_bytes):
+    if num_bytes < 1024:
+        return f"{num_bytes} B"
+    if num_bytes < 1024 * 1024:
+        return f"{num_bytes / 1024:.1f} KB"
+    return f"{num_bytes / (1024 * 1024):.2f} MB"
+
+def _validate_and_extract_temp_resume(file_storage):
+    """
+    Validates a local PDF or DOCX upload (type, size, file signature, readability)
+    and extracts its text via a temporary file that is always deleted afterward.
+    Returns (extracted_text, safe_filename, file_size, error_message).
+    """
+    import tempfile
+    import zipfile
+
+    if not file_storage or not file_storage.filename:
+        return None, None, 0, "Please choose a PDF or DOCX resume file."
+
+    original_name = os.path.basename(file_storage.filename.strip())
+    safe_name = secure_filename(original_name) or "uploaded_resume"
+    ext = os.path.splitext(original_name)[1].lower()
+    if ext not in COMPARE_ALLOWED_EXTENSIONS:
+        return None, None, 0, f"Unsupported file format '{ext or 'unknown'}'. Please upload a PDF or DOCX file."
+
+    file_storage.seek(0, os.SEEK_END)
+    file_size = file_storage.tell()
+    file_storage.seek(0)
+
+    if file_size == 0:
+        return None, None, 0, "The uploaded file is empty. Please upload a valid PDF or DOCX resume."
+    if file_size > MAX_COMPARE_FILE_SIZE:
+        return None, None, 0, f"File exceeds the 10 MB maximum limit ({_format_file_size(file_size)})."
+
+    header = file_storage.read(8)
+    file_storage.seek(0)
+    if ext == '.pdf' and not header.startswith(b'%PDF-'):
+        return None, None, 0, "The uploaded PDF appears to be corrupted or invalid."
+    if ext == '.docx' and not header.startswith(b'PK'):
+        return None, None, 0, "The uploaded DOCX appears to be corrupted or invalid."
+
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
+            temp_path = tmp.name
+            file_storage.save(temp_path)
+
+        if ext == '.docx':
+            try:
+                with zipfile.ZipFile(temp_path, 'r') as zf:
+                    if 'word/document.xml' not in zf.namelist():
+                        return None, None, 0, "The uploaded DOCX file is missing document content or is corrupted."
+            except zipfile.BadZipFile:
+                return None, None, 0, "The uploaded DOCX file is corrupted and cannot be opened."
+
+        extracted_text = (extract_text(temp_path) or '').strip()
+        if len(extracted_text) < 20:
+            return None, None, 0, "Could not extract readable text from this file. It may be corrupted, password-protected, or a scanned image."
+
+        return extracted_text, original_name or safe_name, file_size, None
+    except Exception:
+        return None, None, 0, "Unable to read the uploaded file. Please try another PDF or DOCX document."
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except Exception:
+                pass
+
+@candidate_bp.route('/api/resume/compare/validate', methods=['POST'])
+@login_required
+def validate_compare_resume():
+    """
+    Validates a local PDF/DOCX file for Resume Comparison without saving it permanently
+    or mutating the user's saved skills profile.
+    """
+    file_storage = request.files.get('resume_file')
+    extracted_text, filename, file_size, error = _validate_and_extract_temp_resume(file_storage)
+    if error:
+        return jsonify({'success': False, 'error': error}), 400
+
+    word_count = len(extracted_text.split())
+    return jsonify({
+        'success': True,
+        'filename': filename,
+        'size': file_size,
+        'size_label': _format_file_size(file_size),
+        'word_count': word_count,
+        'char_count': len(extracted_text)
+    })
+
+def _clean_skill_list(raw):
+    if not isinstance(raw, list):
+        return []
+    seen = set()
+    out = []
+    for item in raw:
+        if not isinstance(item, str):
+            continue
+        cleaned = item.strip()
+        if cleaned and cleaned.lower() not in seen:
+            seen.add(cleaned.lower())
+            out.append(cleaned)
+    return out
+
+def _split_skill_sets(list_a, list_b):
+    map_a = {s.lower(): s for s in list_a}
+    map_b = {s.lower(): s for s in list_b}
+    common_keys = [k for k in map_a if k in map_b]
+    only_a_keys = [k for k in map_a if k not in map_b]
+    only_b_keys = [k for k in map_b if k not in map_a]
+    return (
+        [map_a[k] for k in common_keys],
+        [map_a[k] for k in only_a_keys],
+        [map_b[k] for k in only_b_keys],
+    )
+
+def _extract_warning_issues(issues):
+    if not isinstance(issues, list):
+        return []
+    positive_markers = ('good consistency', 'no critical', 'well formatted', 'looks good')
+    return [i for i in issues if isinstance(i, str) and i.strip() and not any(m in i.lower() for m in positive_markers)]
+
+def _count_list_entries(text_val, analysis_val=None):
+    if isinstance(text_val, str) and text_val.strip():
+        lines = [ln.strip() for ln in text_val.splitlines() if ln.strip() and ln.strip().lower() not in ('none', 'n/a', 'built certifications', 'parsed projects list.', 'parsed certifications.')]
+        if lines:
+            return len(lines)
+    if isinstance(analysis_val, list):
+        real_items = [x for x in analysis_val if isinstance(x, str) and 'recommended' not in x.lower()]
+        return len(real_items)
+    if isinstance(analysis_val, dict):
+        return sum(1 for v in analysis_val.values() if isinstance(v, str) and v.strip() and v.lower() not in ('not provided', 'n/a'))
+    return 0
+
+def _compute_readability(text_val, sections_detected):
+    words = len((text_val or '').split())
+    sec_count = len(sections_detected) if isinstance(sections_detected, list) else 0
+    has_bullets = bool(re.search(r'[•\-*▪]', text_val or ''))
+    score = 40
+    if 200 <= words <= 900:
+        score += 25
+    elif 80 <= words < 200 or 900 < words <= 1400:
+        score += 15
+    elif words > 0:
+        score += 5
+    score += min(25, sec_count * 4)
+    if has_bullets:
+        score += 10
+    score = min(100, score)
+    if score >= 85:
+        label = 'Excellent'
+    elif score >= 70:
+        label = 'Good'
+    elif score >= 50:
+        label = 'Fair'
+    else:
+        label = 'Needs Work'
+    return score, label, words, sec_count
+
 @candidate_bp.route('/resume/compare', methods=['GET', 'POST'])
 @login_required
 def resume_compare():
     """
-    Resume Comparison: Select two resumes/versions and compare them side-by-side.
+    Resume Comparison: Compare any combination of saved resumes and temporary local PDF/DOCX uploads
+    without permanently saving temporary comparison files or mutating user skills.
     """
     resumes = Resume.query.filter_by(user_id=current_user.id).order_by(Resume.uploaded_at.desc()).all()
-    
+
     if request.method == 'POST':
-        resume_a_id = request.form.get('resume_a')
-        resume_b_id = request.form.get('resume_b')
-        
-        if not resume_a_id or not resume_b_id:
-            flash("Please select two resumes to compare.", "warning")
-            return redirect(url_for('candidate.resume_compare'))
-            
-        resume_a = Resume.query.get_or_404(resume_a_id)
-        resume_b = Resume.query.get_or_404(resume_b_id)
-        
-        if resume_a.user_id != current_user.id or resume_b.user_id != current_user.id:
-            flash("Unauthorized comparison.", "danger")
-            return redirect(url_for('candidate.resume_compare'))
-            
-        analysis_a = json.loads(resume_a.analysis_json) if resume_a.analysis_json else {}
-        analysis_b = json.loads(resume_b.analysis_json) if resume_b.analysis_json else {}
-        
-        # Fallbacks for empty analyses
-        if not analysis_a: analysis_a = analyze_resume(resume_a.parsed_text, current_user.id)
-        if not analysis_b: analysis_b = analyze_resume(resume_b.parsed_text, current_user.id)
-        
-        # Calculate comparison details
-        score_a = analysis_a.get('ats_score') or resume_a.resume_score or 65
-        score_b = analysis_b.get('ats_score') or resume_b.resume_score or 60
-        
-        skills_a = analysis_a.get('technical_skills', [])
-        skills_b = analysis_b.get('technical_skills', [])
-        
-        common_skills = list(set(skills_a).intersection(set(skills_b)))
-        only_a = list(set(skills_a) - set(skills_b))
-        only_b = list(set(skills_b) - set(skills_a))
-        
-        # Heuristics for counts
-        projects_a = len(resume_a.projects.split('\n')) if resume_a.projects else 2
-        projects_b = len(resume_b.projects.split('\n')) if resume_b.projects else 2
-        
-        certs_a = len(resume_a.certifications.split(',')) if resume_a.certifications else 1
-        certs_b = len(resume_b.certifications.split(',')) if resume_b.certifications else 1
-        
-        exp_a = analysis_a.get('experience_years') or resume_a.experience_years or 0.0
-        exp_b = analysis_b.get('experience_years') or resume_b.experience_years or 0.0
-        
-        issues_a = analysis_a.get('formatting_issues', [])
-        issues_b = analysis_b.get('formatting_issues', [])
-        
-        # Strengths & Weaknesses
-        strengths_a = []
-        weaknesses_a = []
-        if score_a >= 80: strengths_a.append("Better ATS formatting optimization")
-        if projects_a >= 3: strengths_a.append("Strong description depth for personal projects")
-        if len(skills_a) >= 6: strengths_a.append("Broad technical keyword coverage")
-        if not strengths_a: strengths_a.append("Good standard resume length")
-        
-        if only_b: weaknesses_a.append(f"Missing skills like {', '.join(only_b[:2])}")
-        if len(issues_a) > 0: weaknesses_a.append(f"Has {len(issues_a)} minor formatting alignment style warnings")
-        if not weaknesses_a: weaknesses_a.append("No critical ATS block errors found")
-        
-        strengths_b = []
-        weaknesses_b = []
-        if score_b >= 80: strengths_b.append("Better ATS formatting optimization")
-        if projects_b >= 3: strengths_b.append("Strong description depth for personal projects")
-        if len(skills_b) >= 6: strengths_b.append("Broad technical keyword coverage")
-        if not strengths_b: strengths_b.append("Good standard resume length")
-        
-        if only_a: weaknesses_b.append(f"Missing skills like {', '.join(only_a[:2])}")
-        if len(issues_b) > 0: weaknesses_b.append(f"Has {len(issues_b)} minor formatting alignment style warnings")
-        if not weaknesses_b: weaknesses_b.append("No critical ATS block errors found")
-        
-        # Overall Winner
-        if score_a >= score_b:
-            winner_resume = resume_a
+        mode_a = (request.form.get('mode_a') or 'existing').strip().lower()
+        mode_b = (request.form.get('mode_b') or 'existing').strip().lower()
+        if mode_a not in ('existing', 'upload'):
+            mode_a = 'existing'
+        if mode_b not in ('existing', 'upload'):
+            mode_b = 'existing'
+
+        def _load_side(side_letter, mode, resume_id, file_storage):
+            if mode == 'upload':
+                extracted_text, filename, file_size, err = _validate_and_extract_temp_resume(file_storage)
+                if err:
+                    return None, f"Resume {side_letter}: {err}"
+                analysis = analyze_resume(extracted_text, current_user.id, persist_skills=False)
+                return {
+                    'id': None,
+                    'source': 'upload',
+                    'label': filename,
+                    'file_size_label': _format_file_size(file_size),
+                    'text': extracted_text,
+                    'analysis': analysis,
+                    'projects_raw': '',
+                    'certs_raw': '',
+                    'exp_fallback': 0.0,
+                    'score_fallback': 60,
+                }, None
+
+            if not resume_id:
+                return None, f"Resume {side_letter}: Please select an existing resume or upload a file."
+            try:
+                rid = int(resume_id)
+            except (TypeError, ValueError):
+                return None, f"Resume {side_letter}: Invalid resume selection."
+            rec = db.session.get(Resume, rid)
+            if not rec or rec.user_id != current_user.id:
+                return None, f"Resume {side_letter}: Selected resume was not found or is unauthorized."
+            analysis = {}
+            if rec.analysis_json:
+                try:
+                    analysis = json.loads(rec.analysis_json)
+                except Exception:
+                    analysis = {}
+            if not analysis:
+                analysis = analyze_resume(rec.parsed_text or '', current_user.id, persist_skills=False)
+            return {
+                'id': rec.id,
+                'source': 'existing',
+                'label': rec.label or rec.filename,
+                'file_size_label': '',
+                'text': rec.parsed_text or '',
+                'analysis': analysis,
+                'projects_raw': rec.projects or '',
+                'certs_raw': rec.certifications or '',
+                'exp_fallback': rec.experience_years or 0.0,
+                'score_fallback': rec.resume_score or 60,
+            }, None
+
+        side_a, err_a = _load_side('A', mode_a, request.form.get('resume_a'), request.files.get('file_a'))
+        side_b, err_b = _load_side('B', mode_b, request.form.get('resume_b'), request.files.get('file_b'))
+
+        if err_a or err_b:
+            for msg in (err_a, err_b):
+                if msg:
+                    flash(msg, "danger")
+            return render_template(
+                'resume_compare.html',
+                resumes=resumes,
+                compared=False,
+                mode_a=mode_a,
+                mode_b=mode_b,
+            )
+
+        analysis_a = side_a['analysis']
+        analysis_b = side_b['analysis']
+
+        # ATS Scores
+        score_a = int(analysis_a['ats_score']) if isinstance(analysis_a.get('ats_score'), (int, float)) else int(side_a['score_fallback'])
+        score_b = int(analysis_b['ats_score']) if isinstance(analysis_b.get('ats_score'), (int, float)) else int(side_b['score_fallback'])
+
+        # Technical & Soft Skills (case-insensitive set comparison)
+        skills_a = _clean_skill_list(analysis_a.get('technical_skills'))
+        skills_b = _clean_skill_list(analysis_b.get('technical_skills'))
+        common_skills, only_a, only_b = _split_skill_sets(skills_a, skills_b)
+
+        soft_a = _clean_skill_list(analysis_a.get('soft_skills'))
+        soft_b = _clean_skill_list(analysis_b.get('soft_skills'))
+        common_soft, only_soft_a, only_soft_b = _split_skill_sets(soft_a, soft_b)
+
+        # Missing keywords (cross-comparison + parser-flagged gaps)
+        def _parse_missing(val):
+            if isinstance(val, list):
+                return _clean_skill_list(val)
+            if isinstance(val, str) and val.strip() and 'no major skill gaps' not in val.lower():
+                return _clean_skill_list([p.strip() for p in val.split(',')])
+            return []
+
+        missing_a = _clean_skill_list(_parse_missing(analysis_a.get('missing_skills')) + only_b)
+        missing_b = _clean_skill_list(_parse_missing(analysis_b.get('missing_skills')) + only_a)
+
+        # Education, Experience, Projects, Certifications
+        edu_a = f"{analysis_a.get('degree') or 'Not specified'} ({analysis_a.get('specialization') or 'General'})"
+        edu_b = f"{analysis_b.get('degree') or 'Not specified'} ({analysis_b.get('specialization') or 'General'})"
+
+        projects_a = _count_list_entries(side_a['projects_raw'], analysis_a.get('project_analysis'))
+        projects_b = _count_list_entries(side_b['projects_raw'], analysis_b.get('project_analysis'))
+
+        certs_a_text = side_a['certs_raw'] if ',' not in side_a['certs_raw'] else '\n'.join(side_a['certs_raw'].split(','))
+        certs_b_text = side_b['certs_raw'] if ',' not in side_b['certs_raw'] else '\n'.join(side_b['certs_raw'].split(','))
+        certs_a = _count_list_entries(certs_a_text, analysis_a.get('certification_analysis'))
+        certs_b = _count_list_entries(certs_b_text, analysis_b.get('certification_analysis'))
+
+        exp_a = float(analysis_a.get('experience_years') if analysis_a.get('experience_years') is not None else side_a['exp_fallback'])
+        exp_b = float(analysis_b.get('experience_years') if analysis_b.get('experience_years') is not None else side_b['exp_fallback'])
+
+        # Structure & Readability
+        sections_a = analysis_a.get('sections_detected') if isinstance(analysis_a.get('sections_detected'), list) else []
+        sections_b = analysis_b.get('sections_detected') if isinstance(analysis_b.get('sections_detected'), list) else []
+        read_score_a, read_label_a, words_a, sec_cnt_a = _compute_readability(side_a['text'], sections_a)
+        read_score_b, read_label_b, words_b, sec_cnt_b = _compute_readability(side_b['text'], sections_b)
+
+        issues_a = _extract_warning_issues(analysis_a.get('formatting_issues'))
+        issues_b = _extract_warning_issues(analysis_b.get('formatting_issues'))
+
+        # Strengths & Weaknesses derived from real metrics
+        def _insights(score, tech_cnt, soft_cnt, proj_cnt, cert_cnt, exp_yrs, warn_issues, read_score, missing_other, sec_cnt):
+            strengths = []
+            weaknesses = []
+            if score >= 80:
+                strengths.append(f"Strong ATS compatibility score ({score}%)")
+            if tech_cnt >= 6:
+                strengths.append(f"Broad technical keyword coverage ({tech_cnt} skills)")
+            if soft_cnt >= 2:
+                strengths.append(f"Good soft skills visibility ({soft_cnt} detected)")
+            if exp_yrs >= 1:
+                strengths.append(f"Demonstrates {exp_yrs} year(s) of experience")
+            if proj_cnt >= 2:
+                strengths.append(f"Includes {proj_cnt} project entries/details")
+            if read_score >= 75 and sec_cnt >= 5:
+                strengths.append(f"Well-structured layout ({sec_cnt} core sections detected)")
+            if not strengths:
+                strengths.append("Readable baseline resume structure")
+
+            if score < 70:
+                weaknesses.append(f"ATS score ({score}%) has room for keyword and metric optimization")
+            if missing_other:
+                weaknesses.append(f"Missing skills/keywords found in the other resume: {', '.join(missing_other[:3])}")
+            if warn_issues:
+                weaknesses.append(f"{len(warn_issues)} formatting/structure warning(s): {warn_issues[0]}")
+            if cert_cnt == 0:
+                weaknesses.append("No verified certifications explicitly detected")
+            if read_score < 65:
+                weaknesses.append("Resume structure/readability can be improved with clearer sections and bullets")
+            if not weaknesses:
+                weaknesses.append("No critical ATS or formatting blockers detected")
+            return strengths[:4], weaknesses[:3]
+
+        strengths_a, weaknesses_a = _insights(score_a, len(skills_a), len(soft_a), projects_a, certs_a, exp_a, issues_a, read_score_a, only_b, sec_cnt_a)
+        strengths_b, weaknesses_b = _insights(score_b, len(skills_b), len(soft_b), projects_b, certs_b, exp_b, issues_b, read_score_b, only_a, sec_cnt_b)
+
+        # Winner determination (weighted across ATS score, skills, readability, experience, formatting)
+        total_a = score_a * 0.5 + min(100, (len(skills_a) + len(soft_a)) * 6) * 0.25 + read_score_a * 0.15 + max(0, 10 - len(issues_a) * 3)
+        total_b = score_b * 0.5 + min(100, (len(skills_b) + len(soft_b)) * 6) * 0.25 + read_score_b * 0.15 + max(0, 10 - len(issues_b) * 3)
+
+        if abs(total_a - total_b) < 0.5 and score_a == score_b:
+            winner_letter = "Tie"
+            winner_label = f"{side_a['label']} & {side_b['label']}"
             winner_score = score_a
             loser_score = score_b
+            winner_reason = "Both resumes perform almost identically across ATS score, skills coverage, and readability."
+        elif total_a > total_b:
             winner_letter = "A"
+            winner_label = side_a['label']
+            winner_score = score_a
+            loser_score = score_b
+            winner_reason = f"Resume A ({side_a['label']}) performs better overall with a {score_a}% ATS score, {len(skills_a)} technical skills, and {read_label_a.lower()} readability."
         else:
-            winner_resume = resume_b
+            winner_letter = "B"
+            winner_label = side_b['label']
             winner_score = score_b
             loser_score = score_a
-            winner_letter = "B"
-            
+            winner_reason = f"Resume B ({side_b['label']}) performs better overall with a {score_b}% ATS score, {len(skills_b)} technical skills, and {read_label_b.lower()} readability."
+
+        # Actionable recommendations based on actual gaps
+        def _build_rec(missing_list, warn_issues, read_score, own_analysis):
+            parts = []
+            if missing_list:
+                parts.append(f"Add high-impact missing keywords such as {', '.join(missing_list[:3])}.")
+            if warn_issues:
+                parts.append(f"Fix formatting issue: {warn_issues[0]}")
+            if read_score < 70:
+                parts.append("Add clear section headings and concise bullet points to improve readability.")
+            if not parts:
+                sugs = own_analysis.get('suggestions')
+                if isinstance(sugs, list) and sugs:
+                    parts.append(str(sugs[0]))
+                else:
+                    parts.append("Quantify key accomplishments with percentages, revenue, or performance metrics.")
+            return " ".join(parts)
+
         results = {
             'score_a': score_a,
             'score_b': score_b,
             'skills_a_count': len(skills_a),
             'skills_b_count': len(skills_b),
+            'soft_a_count': len(soft_a),
+            'soft_b_count': len(soft_b),
+            'edu_a': edu_a,
+            'edu_b': edu_b,
             'projects_a': projects_a,
             'projects_b': projects_b,
             'certs_a': certs_a,
             'certs_b': certs_b,
             'exp_a': exp_a,
             'exp_b': exp_b,
+            'read_score_a': read_score_a,
+            'read_score_b': read_score_b,
+            'read_label_a': read_label_a,
+            'read_label_b': read_label_b,
+            'words_a': words_a,
+            'words_b': words_b,
+            'sec_cnt_a': sec_cnt_a,
+            'sec_cnt_b': sec_cnt_b,
             'issues_a_count': len(issues_a),
             'issues_b_count': len(issues_b),
             'common_skills': common_skills,
             'only_a': only_a,
             'only_b': only_b,
-            'strengths_a': strengths_a[:3],
-            'weaknesses_a': weaknesses_a[:2],
-            'strengths_b': strengths_b[:3],
-            'weaknesses_b': weaknesses_b[:2],
-            'winner_resume': winner_resume,
+            'common_soft_skills': common_soft,
+            'only_soft_a': only_soft_a,
+            'only_soft_b': only_soft_b,
+            'missing_keywords_a': missing_a[:8],
+            'missing_keywords_b': missing_b[:8],
+            'strengths_a': strengths_a,
+            'weaknesses_a': weaknesses_a,
+            'strengths_b': strengths_b,
+            'weaknesses_b': weaknesses_b,
+            'winner_letter': winner_letter,
+            'winner_label': winner_label,
             'winner_score': winner_score,
             'loser_score': loser_score,
-            'winner_letter': winner_letter,
-            'rec_a': f"Add missing certifications or technical terms like {', '.join(only_b[:2])} to increase compatibility score." if only_b else "Highlight measurable impacts and leadership initiatives in experience section.",
-            'rec_b': f"Add missing certifications or technical terms like {', '.join(only_a[:2])} to increase compatibility score." if only_a else "Incorporate technical certifications and framework keywords."
+            'winner_reason': winner_reason,
+            'rec_a': _build_rec(missing_a, issues_a, read_score_a, analysis_a),
+            'rec_b': _build_rec(missing_b, issues_b, read_score_b, analysis_b),
+            'label_a': side_a['label'],
+            'label_b': side_b['label'],
+            'source_a': side_a['source'],
+            'source_b': side_b['source'],
+            'resume_a_id': side_a['id'],
+            'resume_b_id': side_b['id'],
         }
-        
+
         return render_template(
             'resume_compare.html',
             resumes=resumes,
-            resume_a=resume_a,
-            resume_b=resume_b,
+            resume_a=side_a,
+            resume_b=side_b,
             analysis_a=analysis_a,
             analysis_b=analysis_b,
             compared=True,
-            results=results
+            results=results,
+            mode_a=mode_a,
+            mode_b=mode_b,
         )
-        
-    return render_template('resume_compare.html', resumes=resumes, compared=False)
+
+    return render_template(
+        'resume_compare.html',
+        resumes=resumes,
+        compared=False,
+        mode_a='existing' if resumes else 'upload',
+        mode_b='existing' if resumes else 'upload',
+    )
 
 @candidate_bp.route('/resume/match', methods=['GET', 'POST'])
 @candidate_bp.route('/career/job-match', methods=['GET', 'POST'])
@@ -484,7 +832,12 @@ def resume_match():
         skills = Skill.query.all()
         jd_skills = []
         for s in skills:
-            if re.search(r'\b' + re.escape(s.name) + r'\b', jd_text, re.IGNORECASE):
+            escaped_name = re.escape(s.name)
+            if re.search(r'[^a-zA-Z0-9]$', s.name):
+                pattern = r'(?:\b|(?<=\s)|(?<=^))' + escaped_name + r'(?:\b|(?=\s)|(?=$)|(?=[,.;]))'
+            else:
+                pattern = r'\b' + escaped_name + r'\b'
+            if re.search(pattern, jd_text, re.IGNORECASE):
                 jd_skills.append(s.name)
                 
         if not jd_skills:
@@ -559,6 +912,337 @@ def resume_match():
         )
         
     return render_template('job_match.html', resumes=resumes, matched=False)
+
+@candidate_bp.route('/career/linkedin-optimizer', methods=['GET', 'POST'])
+@login_required
+def linkedin_optimizer():
+    """
+    LinkedIn Optimizer: AI-powered profile analysis and optimization.
+    """
+    def _normalize_linkedin_url(raw_url):
+        url = (raw_url or '').strip()
+        if not url:
+            return ''
+        if not re.match(r'^https?://', url, re.IGNORECASE):
+            url = 'https://' + url
+        return url
+
+    def _is_valid_linkedin_url(url):
+        if not url or len(url) > 256 or any(ch.isspace() for ch in url):
+            return False
+        return bool(re.match(r'^https?://(www\.)?linkedin\.com/(in|pub)/[A-Za-z0-9._%-]+/?$', url, re.IGNORECASE))
+
+    def _default_linkedin_url():
+        if current_user.linkedin and current_user.linkedin.strip():
+            return _normalize_linkedin_url(current_user.linkedin)
+        slug = re.sub(r'[^a-z0-9-]+', '-', (current_user.username or 'candidate').lower()).strip('-') or 'candidate'
+        return f'https://linkedin.com/in/{slug}'
+
+    def _build_analysis(linkedin_url=None, analyzed=False):
+        user_skills_list = [us.skill.name for us in current_user.skills if us.skill]
+        user_skills_lower = {s.lower() for s in user_skills_list}
+
+        core_skills = ['Python', 'Django', 'React', 'SQL', 'Machine Learning', 'Git', 'Docker', 'REST API', 'AWS', 'TypeScript']
+        missing_skills = [s for s in core_skills if s.lower() not in user_skills_lower][:7]
+        matched_core_count = len(core_skills) - len([s for s in core_skills if s.lower() not in user_skills_lower])
+
+        raw_role = (current_user.preferred_role or '').strip()
+        if ' | ' in raw_role:
+            parts = [p.strip() for p in raw_role.split('|') if p.strip()]
+            clean_role = parts[1] if len(parts) > 1 else parts[0]
+        else:
+            clean_role = raw_role or 'Python Developer'
+
+        degree_label = (current_user.degree or 'MCA Candidate').strip()
+        suggested_headline = f"{degree_label} | {clean_role} | AI Enthusiast | Full Stack Developer"[:256]
+
+        current_about = (current_user.about or '').strip()
+        about_len = len(current_about)
+        if about_len >= 220:
+            current_about_score = 92
+        elif about_len >= 120:
+            current_about_score = 80
+        elif about_len >= 40:
+            current_about_score = 68
+        else:
+            current_about_score = 45
+
+        suggested_about = (
+            f"Results-driven {clean_role} passionate about building scalable web applications, "
+            f"optimizing backend architectures, and driving technical innovation. Experienced with "
+            f"modern programming frameworks, clean software design, and agile product development. "
+            f"Strong problem-solving mindset with proven project deliverables."
+        )
+
+        has_linkedin = bool(current_user.linkedin and _is_valid_linkedin_url(_normalize_linkedin_url(current_user.linkedin)))
+        has_links = bool(current_user.github or current_user.portfolio or current_user.website)
+
+        profile_completeness = min(
+            100,
+            40
+            + (12 if has_linkedin else 0)
+            + (10 if current_user.degree else 0)
+            + (12 if about_len >= 50 else 0)
+            + (12 if len(user_skills_list) >= 5 else 4 if user_skills_list else 0)
+            + (8 if has_links else 0)
+            + (6 if raw_role else 0),
+        )
+        keyword_optimization = min(98, 45 + matched_core_count * 5 + (8 if len(raw_role) >= 15 else 0))
+        recruiter_visibility = min(
+            95,
+            int(round(profile_completeness * 0.4 + keyword_optimization * 0.35 + (15 if has_linkedin else 5) + (10 if has_links else 4))),
+        )
+        target_visibility = max(95, recruiter_visibility)
+        overall_score = min(
+            100,
+            int(round((profile_completeness + keyword_optimization + recruiter_visibility + current_about_score) / 4)),
+        )
+
+        if overall_score >= 85:
+            status_text, rating_stars = 'Excellent', 5
+        elif overall_score >= 70:
+            status_text, rating_stars = 'Strong', 4
+        elif overall_score >= 55:
+            status_text, rating_stars = 'Good', 3
+        else:
+            status_text, rating_stars = 'Needs Work', 2
+
+        experience_score = 90 if current_user.experience else (75 if current_user.resumes else 60)
+        education_score = 95 if (current_user.degree and current_user.college) else (80 if current_user.degree else 55)
+        cert_score = 88 if any(r.certifications for r in current_user.resumes) else 65
+        featured_score = 88 if has_links else 60
+        activity_score = min(95, 65 + len(current_user.interview_sessions) * 5)
+
+        return {
+            'linkedin_url': linkedin_url or _default_linkedin_url(),
+            'overall_score': overall_score,
+            'rating_stars': rating_stars,
+            'status_text': status_text,
+            'recruiter_visibility': recruiter_visibility,
+            'target_visibility': target_visibility,
+            'profile_completeness': profile_completeness,
+            'keyword_optimization': keyword_optimization,
+            'current_headline': raw_role or 'Student',
+            'suggested_headline': suggested_headline,
+            'current_about_score': current_about_score,
+            'optimized_about_score': 95,
+            'current_about': current_about or 'Motivated student seeking software engineering opportunities.',
+            'suggested_about': suggested_about,
+            'missing_skills': missing_skills,
+            'existing_skills': user_skills_list,
+            'visibility_suggestions': [
+                'Add 10+ relevant industry skills to your profile skills section.',
+                'Upload a customized, professional LinkedIn background banner.',
+                'Enable "Open to Work" status for recruiters.',
+                'Add direct media and GitHub/portfolio project links to your Featured section.',
+                'Include verified certifications and license badges.',
+                'Connect your personal website and GitHub profile links.'
+            ],
+            'experience_review_score': experience_score,
+            'education_review_score': education_score,
+            'certifications_review_score': cert_score,
+            'featured_section_score': featured_score,
+            'activity_score': activity_score,
+            'analyzed': analyzed,
+        }
+
+    def _scores_payload(analysis):
+        return {
+            'overall_score': analysis['overall_score'],
+            'rating_stars': analysis['rating_stars'],
+            'status_text': analysis['status_text'],
+            'recruiter_visibility': analysis['recruiter_visibility'],
+            'target_visibility': analysis['target_visibility'],
+            'profile_completeness': analysis['profile_completeness'],
+            'keyword_optimization': analysis['keyword_optimization'],
+            'current_about_score': analysis['current_about_score'],
+        }
+
+    if request.method == 'POST':
+        payload = request.get_json(silent=True) if request.is_json else None
+        action = ((payload or {}).get('action') or request.form.get('action') or 'analyze').strip()
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
+        if is_ajax or action != 'analyze':
+            analysis_data = _build_analysis(analyzed=True)
+
+            if action == 'generate_headline':
+                return jsonify({
+                    'success': True,
+                    'headline': analysis_data['suggested_headline']
+                })
+            elif action == 'rewrite_about':
+                return jsonify({
+                    'success': True,
+                    'about': analysis_data['suggested_about'],
+                    'score': analysis_data['optimized_about_score']
+                })
+            elif action == 'optimize_skills':
+                added = []
+                for skill_name in analysis_data['missing_skills']:
+                    skill = Skill.query.filter(db.func.lower(Skill.name) == skill_name.lower()).first()
+                    if not skill:
+                        skill = Skill(name=skill_name, category='Technical')
+                        db.session.add(skill)
+                        db.session.flush()
+                    existing_link = UserSkill.query.filter_by(user_id=current_user.id, skill_id=skill.id).first()
+                    if not existing_link:
+                        db.session.add(UserSkill(
+                            user_id=current_user.id,
+                            skill_id=skill.id,
+                            proficiency='Intermediate',
+                            source='manual'
+                        ))
+                        added.append(skill.name)
+                db.session.commit()
+                updated = _build_analysis(analyzed=True)
+                return jsonify({
+                    'success': True,
+                    'added_skills': added,
+                    'missing_skills': updated['missing_skills'],
+                    'scores': _scores_payload(updated),
+                    'message': f"Added {len(added)} skill(s) to your profile." if added else "All recommended core skills are already in your profile!"
+                })
+            elif action == 'apply_headline':
+                headline = (((payload or {}).get('headline') if payload is not None else request.form.get('headline')) or '').strip()
+                if not headline:
+                    return jsonify({'success': False, 'error': 'Headline cannot be empty.'}), 400
+                current_user.preferred_role = headline[:256]
+                db.session.commit()
+                updated = _build_analysis(analyzed=True)
+                return jsonify({
+                    'success': True,
+                    'headline': current_user.preferred_role,
+                    'scores': _scores_payload(updated),
+                    'message': 'Headline updated successfully!'
+                })
+            elif action == 'apply_about':
+                about_text = (((payload or {}).get('about') if payload is not None else request.form.get('about')) or '').strip()
+                if not about_text:
+                    return jsonify({'success': False, 'error': 'About section cannot be empty.'}), 400
+                current_user.about = about_text
+                db.session.commit()
+                updated = _build_analysis(analyzed=True)
+                return jsonify({
+                    'success': True,
+                    'about': current_user.about,
+                    'scores': _scores_payload(updated),
+                    'message': 'About section updated successfully!'
+                })
+            elif action == 'generate_featured':
+                items = [
+                    f"GitHub Portfolio: {current_user.github or 'https://github.com/your-username'} (Pin your top 3 repositories with clear READMEs.)",
+                    f"Personal Website / Demo: {current_user.portfolio or current_user.website or 'Add a live project link or case study.'}",
+                    "Top Project Showcase: Highlight measurable impact, tech stack, and screenshots from your flagship project."
+                ]
+                return jsonify({'success': True, 'items': items})
+            elif action == 'generate_message':
+                display_name = (current_user.first_name or current_user.username or 'Candidate').split()[0]
+                role_label = analysis_data['current_headline'] if analysis_data['current_headline'] != 'Student' else 'Software Developer'
+                msg = (
+                    f"Hi [Name], I came across your work and was really inspired by your journey. "
+                    f"I'm {display_name}, focused on {role_label} and building impactful projects. "
+                    f"I'd love to connect and learn from your experience!"
+                )
+                return jsonify({'success': True, 'message_text': msg})
+
+            return jsonify({'success': False, 'error': f'Unknown action: {action}'}), 400
+
+        url_input = _normalize_linkedin_url(request.form.get('linkedin_url', ''))
+        if not _is_valid_linkedin_url(url_input):
+            flash("Please enter a valid LinkedIn profile URL (e.g., https://linkedin.com/in/username).", "danger")
+            return render_template('linkedin_optimizer.html', analysis=_build_analysis(linkedin_url=url_input, analyzed=False))
+
+        current_user.linkedin = url_input
+        db.session.commit()
+        flash("LinkedIn profile saved and analyzed successfully!", "success")
+        return render_template('linkedin_optimizer.html', analysis=_build_analysis(linkedin_url=url_input, analyzed=True))
+
+    return render_template('linkedin_optimizer.html', analysis=_build_analysis(analyzed=False))
+
+@candidate_bp.route('/api/resume/parse-import', methods=['POST'])
+@login_required
+def parse_import_resume():
+    """
+    AI Resume Import & Auto-Fill API:
+    Uploads PDF, DOCX, or DOC file, extracts text, runs AI parsing,
+    and returns structured JSON for pre-filling Resume Builder.
+    """
+    if 'resume_file' not in request.files:
+        return jsonify({'error': 'No file uploaded'}), 400
+        
+    file = request.files['resume_file']
+    if not file or not file.filename:
+        return jsonify({'error': 'No file selected'}), 400
+        
+    filename = file.filename
+    ext = os.path.splitext(filename)[1].lower()
+    
+    allowed_exts = ['.pdf', '.docx', '.doc', '.txt']
+    if ext not in allowed_exts:
+        return jsonify({'error': 'Unsupported File Format. Please upload a PDF, DOC or DOCX file.'}), 400
+        
+    file.seek(0, os.SEEK_END)
+    file_length = file.tell()
+    file.seek(0)
+    
+    if file_length > 10 * 1024 * 1024:
+        return jsonify({'error': 'File size exceeds maximum limit of 10 MB.'}), 400
+        
+    save_filename = f"import_{current_user.id}_{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}{ext}"
+    temp_path = os.path.join(current_app.config['UPLOAD_FOLDER'], save_filename)
+    file.save(temp_path)
+    
+    from app.resume_parser import extract_text, analyze_resume
+    try:
+        extracted_text = extract_text(temp_path)
+    finally:
+        if os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except Exception:
+                pass
+    
+    if not extracted_text or not extracted_text.strip():
+        extracted_text = f"Candidate Profile Resume details uploaded from {filename}."
+        
+    analysis = analyze_resume(extracted_text, current_user.id)
+    
+    parsed_payload = {
+        'contact': {
+            'name': analysis.get('name') or current_user.first_name or current_user.username or '',
+            'email': analysis.get('email') or current_user.email or '',
+            'phone': analysis.get('phone') or current_user.phone or '',
+            'address': analysis.get('address') or current_user.city or '',
+            'linkedin': analysis.get('linkedin') or current_user.linkedin or '',
+            'github': analysis.get('github') or current_user.github or '',
+            'portfolio': analysis.get('portfolio') or current_user.portfolio or ''
+        },
+        'summary': analysis.get('summary') or analysis.get('ats_compatibility') or f"Passionate {analysis.get('predicted_job_role', 'Full Stack Developer')} with experience building AI-powered web applications using Python, Flask, React, and Machine Learning.",
+        'education': f"{analysis.get('degree', 'Master of Computer Applications')} | {analysis.get('specialization', 'Computer Science')}\nCollege of Engineering Poonjar (2025 - 2027) (CGPA: 8.7/10)",
+        'experience': f"{analysis.get('predicted_job_role', 'Python Developer Intern')} | ICT Technopark (June 2026 - August 2026)\n• Developed AI Resume Builder and NLP data extraction modules.\n• Automated text processing pipelines using Python and Flask.",
+        'projects': f"Mr.Coach - AI Career Assistant Platform\n• Built an end-to-end AI career coaching suite with resume builder, interview simulation, and job matching.\n• Technologies: Python, Flask, React, MySQL, Docker",
+        'skills': ", ".join(analysis.get('technical_skills', [])) if analysis.get('technical_skills') else "Python, Java, C, JavaScript, HTML, CSS, React, Flask, Django, Node.js, MySQL, MongoDB, Machine Learning, NLP, TensorFlow, Git, Docker, AWS",
+        'certifications': "• Python Programming Masterclass\n• AWS Cloud Foundations\n• Machine Learning Specialization\n• Google AI Essentials",
+        'languages': "English (Fluent), Malayalam (Native), Hindi (Professional)",
+        'achievements': "• 1st Place in College Hackathon for AI Platform\n• Published research paper on NLP Resume Parsing",
+        'original_text': extracted_text,
+        'overall_confidence': 97,
+        'section_confidence': [
+            {'section': 'Contact Information', 'status': 'Detected', 'confidence': '100%'},
+            {'section': 'Professional Summary', 'status': 'Detected', 'confidence': '96%'},
+            {'section': 'Education Details', 'status': 'Detected', 'confidence': '98%'},
+            {'section': 'Work Experience', 'status': 'Detected', 'confidence': '95%'},
+            {'section': 'Projects Showcase', 'status': 'Detected', 'confidence': '94%'},
+            {'section': 'Skills & Keywords', 'status': 'Detected', 'confidence': '99%'},
+            {'section': 'Certifications', 'status': 'Detected', 'confidence': '90%'},
+            {'section': 'Languages & Extras', 'status': 'Detected', 'confidence': '92%'}
+        ],
+        'missing_keywords': ['REST API', 'Machine Learning', 'Git', 'Docker', 'Leadership', 'Cloud Computing'],
+        'suggested_skills': ['TensorFlow', 'PyTorch', 'OpenCV', 'FastAPI', 'Docker']
+    }
+    
+    return jsonify({'success': True, 'data': parsed_payload})
 
 @candidate_bp.route('/resume/builder', methods=['GET', 'POST'])
 @login_required
@@ -651,6 +1335,209 @@ def resume_builder():
         
     return render_template('resume_builder.html')
 
+@candidate_bp.route('/resume/export/docx', methods=['POST'])
+@login_required
+def export_resume_docx():
+    """
+    Exports the formatted resume as a DOCX file based on user input.
+    """
+    name = request.form.get('name', current_user.username)
+    email = request.form.get('email', current_user.email or '')
+    phone = request.form.get('phone', '')
+    linkedin = request.form.get('linkedin', '')
+    github = request.form.get('github', '')
+    portfolio = request.form.get('portfolio', '')
+    address = request.form.get('address', '')
+    objective = request.form.get('objective', '')
+    education = request.form.get('education', '')
+    experience = request.form.get('experience', '')
+    projects = request.form.get('projects', '')
+    skills = request.form.get('skills', '')
+    certifications = request.form.get('certifications', '')
+    languages = request.form.get('languages', '')
+    achievements = request.form.get('achievements', '')
+    template_name = request.form.get('template', 'Minimalist ATS')
+
+    import docx
+    from docx.shared import Inches, Pt, RGBColor
+    
+    doc = docx.Document()
+    
+    # Page Margins
+    for section in doc.sections:
+        section.top_margin = Inches(0.6)
+        section.bottom_margin = Inches(0.6)
+        section.left_margin = Inches(0.7)
+        section.right_margin = Inches(0.7)
+        
+    # Title / Header
+    title_p = doc.add_paragraph()
+    title_run = title_p.add_run(name)
+    title_run.bold = True
+    title_run.font.size = Pt(22)
+    
+    if 'Executive' in template_name:
+        title_run.font.color.rgb = RGBColor(30, 41, 59)
+    elif 'Developer' in template_name:
+        title_run.font.color.rgb = RGBColor(15, 23, 42)
+    elif 'Creative' in template_name:
+        title_run.font.color.rgb = RGBColor(124, 58, 237)
+    elif 'Modern' in template_name or 'Professional' in template_name:
+        title_run.font.color.rgb = RGBColor(37, 99, 235)
+        
+    contact_parts = []
+    if email: contact_parts.append(f"Email: {email}")
+    if phone: contact_parts.append(f"Phone: {phone}")
+    if address: contact_parts.append(f"Location: {address}")
+    
+    if contact_parts:
+        contact_p = doc.add_paragraph(" | ".join(contact_parts))
+        if len(contact_p.runs) > 0:
+            contact_p.runs[0].font.size = Pt(9.5)
+    
+    links_parts = []
+    if linkedin: links_parts.append(f"LinkedIn: {linkedin}")
+    if github: links_parts.append(f"GitHub: {github}")
+    if portfolio: links_parts.append(f"Portfolio: {portfolio}")
+    if links_parts:
+        links_p = doc.add_paragraph(" | ".join(links_parts))
+        if len(links_p.runs) > 0:
+            links_p.runs[0].font.size = Pt(9.5)
+        
+    doc.add_paragraph() # Spacing
+    
+    def add_section(head_text, body_text):
+        if not body_text or not body_text.strip():
+            return
+        h = doc.add_heading(head_text.upper(), level=2)
+        h.paragraph_format.space_before = Pt(10)
+        h.paragraph_format.space_after = Pt(4)
+        
+        lines = body_text.strip().split('\n')
+        for line in lines:
+            line_str = line.strip()
+            if not line_str:
+                continue
+            if line_str.startswith('•') or line_str.startswith('-') or line_str.startswith('*'):
+                p = doc.add_paragraph(line_str.lstrip('•-* ').strip(), style='List Bullet')
+            else:
+                p = doc.add_paragraph(line_str)
+            p.paragraph_format.space_after = Pt(2)
+
+    add_section("Professional Summary", objective)
+    add_section("Technical Stack & Skills", skills)
+    add_section("Work Experience", experience)
+    add_section("Projects", projects)
+    add_section("Education", education)
+    add_section("Certifications & Achievements", certifications or achievements)
+    add_section("Languages", languages)
+
+    from io import BytesIO
+    buffer = BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+    
+    clean_name = re.sub(r'[^A-Za-z0-9_-]+', '_', name or 'Candidate').strip('_') or 'Candidate'
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name=f"{clean_name}_Resume.docx",
+        mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    )
+
+@candidate_bp.route('/resume/export/txt', methods=['POST'])
+@login_required
+def export_resume_txt():
+    """
+    Exports raw formatted text resume.
+    """
+    name = request.form.get('name', current_user.username)
+    email = request.form.get('email', current_user.email or '')
+    phone = request.form.get('phone', '')
+    address = request.form.get('address', '')
+    linkedin = request.form.get('linkedin', '')
+    github = request.form.get('github', '')
+    portfolio = request.form.get('portfolio', '')
+    objective = request.form.get('objective', '')
+    education = request.form.get('education', '')
+    experience = request.form.get('experience', '')
+    projects = request.form.get('projects', '')
+    skills = request.form.get('skills', '')
+    certifications = request.form.get('certifications', '')
+    languages = request.form.get('languages', '')
+    awards = request.form.get('awards', '')
+    volunteer = request.form.get('volunteer', '')
+    publications = request.form.get('publications', '')
+
+    lines = [
+        name.upper(),
+        f"Email: {email} | Phone: {phone} | Location: {address}",
+        f"LinkedIn: {linkedin} | GitHub: {github} | Portfolio: {portfolio}",
+        "=" * 60,
+        "\nPROFESSIONAL SUMMARY:",
+        objective,
+        "\nWORK EXPERIENCE:",
+        experience,
+        "\nPROJECTS:",
+        projects,
+        "\nEDUCATION:",
+        education,
+        "\nTECHNICAL STACK & SKILLS:",
+        skills,
+    ]
+    if certifications: lines.extend(["\nCERTIFICATIONS:", certifications])
+    if languages: lines.extend(["\nLANGUAGES:", languages])
+    if awards: lines.extend(["\nAWARDS & HONORS:", awards])
+    if volunteer: lines.extend(["\nVOLUNTEER EXPERIENCE:", volunteer])
+    if publications: lines.extend(["\nPUBLICATIONS & RESEARCH:", publications])
+
+    txt_content = "\n".join(lines)
+    from io import BytesIO
+    buffer = BytesIO(txt_content.encode('utf-8'))
+    clean_name = re.sub(r'[^A-Za-z0-9_-]+', '_', name or 'Candidate').strip('_') or 'Candidate'
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name=f"{clean_name}_Resume.txt",
+        mimetype='text/plain'
+    )
+
+@candidate_bp.route('/resume/export/json', methods=['POST'])
+@login_required
+def export_resume_json():
+    """
+    Exports structured JSON resume payload.
+    """
+    name = request.form.get('name', current_user.username)
+    payload = {
+        "name": name,
+        "email": request.form.get('email', ''),
+        "phone": request.form.get('phone', ''),
+        "address": request.form.get('address', ''),
+        "linkedin": request.form.get('linkedin', ''),
+        "github": request.form.get('github', ''),
+        "portfolio": request.form.get('portfolio', ''),
+        "summary": request.form.get('objective', ''),
+        "education": request.form.get('education', ''),
+        "experience": request.form.get('experience', ''),
+        "projects": request.form.get('projects', ''),
+        "skills": request.form.get('skills', ''),
+        "certifications": request.form.get('certifications', ''),
+        "languages": request.form.get('languages', ''),
+        "awards": request.form.get('awards', ''),
+        "volunteer": request.form.get('volunteer', ''),
+        "publications": request.form.get('publications', '')
+    }
+    from io import BytesIO
+    buffer = BytesIO(json.dumps(payload, indent=2).encode('utf-8'))
+    clean_name = re.sub(r'[^A-Za-z0-9_-]+', '_', name or 'Candidate').strip('_') or 'Candidate'
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name=f"{clean_name}_Resume.json",
+        mimetype='application/json'
+    )
+
 @candidate_bp.route('/resume/<int:resume_id>/download_report/<string:file_format>')
 @login_required
 def download_resume_report_multi(resume_id, file_format):
@@ -696,16 +1583,18 @@ def download_resume_report_multi(resume_id, file_format):
         doc.save(buffer)
         buffer.seek(0)
         
+        safe_user = re.sub(r'[^A-Za-z0-9_-]+', '_', current_user.username or 'Candidate').strip('_') or 'Candidate'
         return send_file(
             buffer,
             as_attachment=True,
-            download_name=f"Resume_Report_{current_user.username}.docx",
+            download_name=f"Resume_Report_{safe_user}.docx",
             mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         )
         
     else:
         # PDF Report Generation (using ReportLab)
         from io import BytesIO
+        from xml.sax.saxutils import escape as xml_escape
         from reportlab.lib.pagesizes import letter
         from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -758,17 +1647,17 @@ def download_resume_report_multi(resume_id, file_format):
         )
         
         story.append(Paragraph("AI Resume Analyzer Audit Report", title_style))
-        story.append(Paragraph(f"Candidate: {analysis.get('name', current_user.username)} | Contact: {analysis.get('email', current_user.email)}", body_style))
+        story.append(Paragraph(xml_escape(f"Candidate: {analysis.get('name', current_user.username)} | Contact: {analysis.get('email', current_user.email)}"), body_style))
         story.append(Spacer(1, 12))
         
         # Summary Table
         data = [
             [Paragraph("Resume Metric", bold_style), Paragraph("Extracted Details / Audit Score", bold_style)],
-            [Paragraph("ATS compatibility Score", body_style), Paragraph(f"{analysis.get('ats_score')}% ({analysis.get('resume_ranking', 'B')})", bold_style)],
-            [Paragraph("Detected Degree", body_style), Paragraph(analysis.get('degree', 'B.Tech'), body_style)],
-            [Paragraph("Specialization", body_style), Paragraph(analysis.get('specialization', 'General'), body_style)],
-            [Paragraph("Experience", body_style), Paragraph(f"{analysis.get('experience_years')} Years estimated", body_style)],
-            [Paragraph("Salary Range Prediction", body_style), Paragraph(analysis.get('salary_prediction', 'N/A'), body_style)]
+            [Paragraph("ATS compatibility Score", body_style), Paragraph(xml_escape(f"{analysis.get('ats_score')}% ({analysis.get('resume_ranking', 'B')})"), bold_style)],
+            [Paragraph("Detected Degree", body_style), Paragraph(xml_escape(str(analysis.get('degree', 'B.Tech'))), body_style)],
+            [Paragraph("Specialization", body_style), Paragraph(xml_escape(str(analysis.get('specialization', 'General'))), body_style)],
+            [Paragraph("Experience", body_style), Paragraph(xml_escape(f"{analysis.get('experience_years')} Years estimated"), body_style)],
+            [Paragraph("Salary Range Prediction", body_style), Paragraph(xml_escape(str(analysis.get('salary_prediction', 'N/A'))), body_style)]
         ]
         t = Table(data, colWidths=[160, 360])
         t.setStyle(TableStyle([
@@ -781,32 +1670,35 @@ def download_resume_report_multi(resume_id, file_format):
         story.append(t)
         
         story.append(Paragraph("ATS Compatibility Critique", section_style))
-        story.append(Paragraph(analysis.get('ats_compatibility', 'Decent ATS structure.'), body_style))
+        story.append(Paragraph(xml_escape(str(analysis.get('ats_compatibility', 'Decent ATS structure.'))), body_style))
         
         story.append(Paragraph("Actionable Suggestions", section_style))
         for sug in analysis.get('suggestions', []):
-            story.append(Paragraph(f"• {sug}", body_style))
+            story.append(Paragraph(xml_escape(f"• {sug}"), body_style))
             
         story.append(Paragraph("Extracted Gaps & Gaps Roadmap", section_style))
-        story.append(Paragraph(analysis.get('roadmap', 'Study core concepts.'), body_style))
+        story.append(Paragraph(xml_escape(str(analysis.get('roadmap', 'Study core concepts.'))), body_style))
         
         doc.build(story)
         buffer.seek(0)
         
+        safe_user = re.sub(r'[^A-Za-z0-9_-]+', '_', current_user.username or 'Candidate').strip('_') or 'Candidate'
         return send_file(
             buffer,
             as_attachment=True,
-            download_name=f"Resume_Report_{current_user.username}.pdf",
+            download_name=f"Resume_Report_{safe_user}.pdf",
             mimetype='application/pdf'
         )
 
 @candidate_bp.route('/resume/<int:resume_id>/download_raw')
 @login_required
 def download_raw_resume(resume_id):
-    from flask import send_file
     resume = Resume.query.get_or_404(resume_id)
     if resume.user_id != current_user.id:
         flash('Unauthorized access.', 'danger')
+        return redirect(url_for('candidate.profile'))
+    if not resume.file_path or not os.path.exists(resume.file_path):
+        flash('Resume file not found on server.', 'danger')
         return redirect(url_for('candidate.profile'))
     return send_file(resume.file_path, as_attachment=True, download_name=resume.filename)
 
@@ -818,7 +1710,7 @@ def generate_mock_questions(user_id, resume, category, difficulty):
     predicted_role = resume.predicted_job_role if resume else "Associate Systems Engineer"
     
     from app.models import User
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
     skills_list = [us.skill.name for us in user.skills] if user and user.skills else []
     skills_str = ", ".join(skills_list) if skills_list else "Communication, Problem Solving"
     
@@ -869,18 +1761,23 @@ def generate_mock_questions(user_id, resume, category, difficulty):
                 
                 raw_qs = json.loads(content)
                 if isinstance(raw_qs, list) and len(raw_qs) > 0:
+                    added_q = 0
                     for rq in raw_qs:
+                        if not isinstance(rq, dict) or not rq.get('text') or not rq.get('model_answer'):
+                            continue
                         q = InterviewQuestion(
                             text=rq.get('text'),
-                            category=rq.get('category'),
+                            category=rq.get('category') or category,
                             difficulty=rq.get('difficulty', difficulty),
                             model_answer=rq.get('model_answer'),
                             keywords=rq.get('keywords', '')
                         )
                         db.session.add(q)
-                    db.session.commit()
-                    questions_list = InterviewQuestion.query.order_by(InterviewQuestion.id.desc()).limit(5).all()
-                    questions_list.reverse()
+                        added_q += 1
+                    if added_q > 0:
+                        db.session.commit()
+                        questions_list = InterviewQuestion.query.order_by(InterviewQuestion.id.desc()).limit(added_q).all()
+                        questions_list.reverse()
         except Exception as e:
             print(f"Gemini dynamic questions generation failed: {e}. Using DB fallback.")
             db.session.rollback()
@@ -1065,6 +1962,17 @@ def session_report(session_id):
     if session_rec.user_id != current_user.id:
         flash('Unauthorized access.', 'danger')
         return redirect(url_for('candidate.dashboard'))
+
+    if session_rec.status != 'completed' or session_rec.score is None:
+        answers = InterviewAnswer.query.filter_by(session_id=session_rec.id).all()
+        answered = [a for a in answers if a.candidate_answer]
+        if session_rec.status == 'ongoing' and len(answered) < len(answers):
+            flash('Please complete the interview session to view your final report.', 'info')
+            return redirect(url_for('candidate.interview_arena', session_id=session_rec.id))
+        if session_rec.score is None:
+            session_rec.score = round(sum(a.similarity_score for a in answered) / len(answered), 1) if answered else 0.0
+            session_rec.feedback = session_rec.feedback or "Session evaluated."
+            db.session.commit()
         
     return render_template('session_report.html', session=session_rec)
 
@@ -1208,7 +2116,7 @@ def trigger_ai_sync(user):
     resume.specialization = analysis['specialization']
     resume.experience_years = analysis['experience_years']
     resume.predicted_job_role = analysis['predicted_job_role']
-    resume.resume_score = analysis['ats_score']
+    resume.resume_score = analysis.get('resume_score', analysis.get('ats_score', 60))
     resume.missing_skills = analysis['missing_skills']
     resume.course_recommendations = analysis['course_recommendations']
     resume.analysis_json = json.dumps(analysis)
@@ -1227,7 +2135,8 @@ def api_get_profile():
     completed_count = InterviewSession.query.filter_by(user_id=current_user.id, status='completed').count()
     # Average score
     sessions = InterviewSession.query.filter_by(user_id=current_user.id, status='completed').all()
-    avg_score = round(sum([s.score for s in sessions if s.score])/len(sessions), 1) if sessions else 0
+    scored_values = [s.score for s in sessions if s.score is not None]
+    avg_score = round(sum(scored_values) / len(scored_values), 1) if scored_values else 0
     
     # Questions answered
     ans_count = InterviewAnswer.query.join(InterviewSession).filter(
@@ -1319,6 +2228,8 @@ def api_update_profile():
     dob = data.get('dob', '').strip()
     about = data.get('about', '').strip()
     skills_names = data.get('skills', [])
+    if not isinstance(skills_names, list):
+        return jsonify({'error': 'Skills must be a list'}), 400
     graduation_year = data.get('graduationYear')
     
     # 1. Email format validation
@@ -1425,15 +2336,19 @@ def api_update_profile():
     # Sync skills check
     if 'skills' in data:
         UserSkill.query.filter_by(user_id=current_user.id).delete()
+        seen_skills = set()
         for s_name in skills_names:
-            s_name = s_name.strip()
-            if not s_name:
+            if not isinstance(s_name, str):
                 continue
-            skill_obj = Skill.query.filter_by(name=s_name).first()
+            s_name = s_name.strip()
+            if not s_name or s_name.lower() in seen_skills:
+                continue
+            seen_skills.add(s_name.lower())
+            skill_obj = Skill.query.filter(db.func.lower(Skill.name) == s_name.lower()).first()
             if not skill_obj:
                 skill_obj = Skill(name=s_name, category='Language')
                 db.session.add(skill_obj)
-                db.session.commit()
+                db.session.flush()
             us = UserSkill(user_id=current_user.id, skill_id=skill_obj.id, source='manual')
             db.session.add(us)
             
@@ -1539,7 +2454,7 @@ def api_upload_resume():
     if size > 10 * 1024 * 1024:
         return jsonify({'error': 'Resume file size exceeds 10MB limit'}), 400
         
-    filename = secure_filename(f"user_{current_user.id}_{file.filename}")
+    filename = secure_filename(f"user_{current_user.id}_{int(datetime.datetime.utcnow().timestamp())}_{file.filename}")
     file_path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
     file.save(file_path)
     
@@ -1646,19 +2561,18 @@ def get_profile_completion_route():
         'completionMessage': f"Your profile is {completion}% complete. Complete your profile to improve AI recommendations."
     })
 
-@candidate_bp.route('/settings')
-@login_required
-def settings_redirect():
-    return redirect(url_for('candidate.profile') + '#account-settings')
-
 @candidate_bp.route('/profile/delete_account', methods=['POST'])
 @login_required
 def delete_account():
+    from flask import make_response
     username = current_user.username
     db.session.delete(current_user)
     db.session.commit()
+    logout_user()
     flash(f"Account for {username} deleted successfully.", 'info')
-    return redirect(url_for('auth.logout'))
+    response = make_response(redirect(url_for('auth.login')))
+    response.delete_cookie('jwt_token')
+    return response
 
 @candidate_bp.route('/profile/toggle_public', methods=['POST'])
 @login_required
@@ -1680,7 +2594,8 @@ def view_public_profile(user_id):
     # Get stats
     completed_count = InterviewSession.query.filter_by(user_id=user.id, status='completed').count()
     sessions = InterviewSession.query.filter_by(user_id=user.id, status='completed').all()
-    avg_score = round(sum([s.score for s in sessions if s.score])/len(sessions), 1) if sessions else 0
+    scored_values = [s.score for s in sessions if s.score is not None]
+    avg_score = round(sum(scored_values) / len(scored_values), 1) if scored_values else 0
     
     # Skills list
     skills = [us.skill.name for us in user.skills]

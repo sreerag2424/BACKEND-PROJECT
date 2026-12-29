@@ -168,6 +168,13 @@ document.addEventListener("DOMContentLoaded", function () {
                         `;
                     }
                     
+                    const escapeHtml = (str) => String(str ?? '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
+
                     modalBody.innerHTML = `
                         <div class="text-center mb-4">
                             <h4 class="fw-bold text-success heading-font"><i data-lucide="award" class="d-inline text-success me-1"></i> AI Feedback Analysis</h4>
@@ -206,7 +213,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                         <div class="text-start border border-light-subtle rounded-4 p-3 bg-light bg-opacity-25">
                             <span class="d-block fw-bold text-main profile-small-text mb-1"><i data-lucide="message-square" class="d-inline text-primary me-1" style="width:14px; height:14px;"></i> Detailed Guidance:</span>
-                            <p class="profile-small-text text-muted mb-0">${data.feedback}</p>
+                            <p class="profile-small-text text-muted mb-0">${escapeHtml(data.feedback)}</p>
                         </div>
                         
                         <button class="btn btn-profile-primary rounded-pill px-5 py-2.5 mt-4 w-100" onclick="window.location.reload()">

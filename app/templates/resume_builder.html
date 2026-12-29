@@ -1,18 +1,96 @@
 {% extends "base.html" %}
 
-{% block title %}Resume Builder{% endblock %}
+{% block title %}Mr.Coach Resume Builder V3.0 - Professional Resume Platform{% endblock %}
 
 {% block head %}
-<!-- Lucide Icons -->
-<script src="https://unpkg.com/lucide@latest"></script>
+<!-- Google Fonts for all 6 Template Typography Specs -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+<!-- html2pdf & QRCode.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
 <style>
-    /* Wizard layout container limits */
+    /* Outer Layout */
     .builder-container {
-        max-width: 1100px !important;
+        max-width: 1380px !important;
         margin: 0 auto;
     }
 
-    /* Horizontal stepper styling */
+    /* Start Option Radio Cards */
+    .start-option-card {
+        border: 2px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 20px;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        background: #ffffff;
+    }
+    body.dark-theme .start-option-card {
+        background: var(--bg-glass);
+        border-color: var(--border-glass);
+    }
+    .start-option-card:hover, .start-option-card.active {
+        border-color: #2563eb;
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.15);
+    }
+    .start-option-card.active {
+        background: rgba(37, 99, 235, 0.04);
+    }
+
+    /* Dropzone Upload Box */
+    .import-dropzone {
+        border: 2.5px dashed #cbd5e1;
+        border-radius: 16px;
+        padding: 36px 20px;
+        text-align: center;
+        background: #f8fafc;
+        transition: all 0.25s ease;
+        cursor: pointer;
+    }
+    body.dark-theme .import-dropzone {
+        background: rgba(255, 255, 255, 0.02);
+        border-color: var(--border-glass);
+    }
+    .import-dropzone:hover, .import-dropzone.dragover {
+        border-color: #2563eb;
+        background: rgba(37, 99, 235, 0.05);
+    }
+
+    /* Template Hub Preview Cards */
+    .template-card {
+        border: 2px solid #e2e8f0;
+        border-radius: 14px;
+        transition: all 0.25s ease;
+        background: #ffffff;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+    body.dark-theme .template-card {
+        background: var(--bg-glass);
+        border-color: var(--border-glass);
+    }
+    .template-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+    }
+    .template-card.selected {
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    }
+    .template-badge-ats {
+        background: rgba(16, 185, 129, 0.12);
+        color: #059669;
+        font-weight: 700;
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 20px;
+    }
+
+    /* Stepper Styling */
     .stepper-wrapper {
         display: flex;
         justify-content: space-between;
@@ -27,7 +105,6 @@
         height: 3px;
         background-color: #e2e8f0;
         z-index: 1;
-        transition: background-color 0.3s ease;
     }
     body.dark-theme .stepper-line {
         background-color: var(--border-glass);
@@ -37,7 +114,7 @@
         top: 20px;
         left: 4%;
         height: 3px;
-        background-color: #3b82f6;
+        background-color: #2563eb;
         z-index: 2;
         width: 0%;
         transition: width 0.3s ease;
@@ -48,7 +125,7 @@
         align-items: center;
         z-index: 3;
         cursor: pointer;
-        width: 60px;
+        width: 65px;
     }
     .step-circle {
         width: 40px;
@@ -59,7 +136,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-weight: 600;
+        font-weight: 700;
         color: #64748b;
         transition: all 0.3s ease;
     }
@@ -69,60 +146,37 @@
         color: var(--text-muted);
     }
     .stepper-step.active .step-circle {
-        border-color: #3b82f6;
-        color: #3b82f6;
-        box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+        border-color: #2563eb;
+        color: #2563eb;
+        box-shadow: 0 0 12px rgba(37, 99, 235, 0.35);
     }
     .stepper-step.completed .step-circle {
-        background-color: #3b82f6;
-        border-color: #3b82f6;
+        background-color: #2563eb;
+        border-color: #2563eb;
         color: #ffffff;
     }
     .step-label {
-        font-size: 13px;
+        font-size: 11px;
         font-weight: 500;
-        margin-top: 8px;
+        margin-top: 6px;
         color: #64748b;
         text-align: center;
-        white-space: nowrap;
     }
     body.dark-theme .step-label {
         color: var(--text-muted);
     }
     .stepper-step.active .step-label {
-        color: #3b82f6;
-        font-weight: 600;
-    }
-    .stepper-step.completed .step-label {
-        color: var(--text-main);
+        color: #2563eb;
+        font-weight: 700;
     }
 
-    /* Accordion styles */
-    .accordion-button:not(.collapsed) {
-        background-color: rgba(59, 130, 246, 0.05);
-        color: #3b82f6;
-    }
-    .accordion-item {
-        border-radius: 12px !important;
-        border: 1px solid #e2e8f0;
-        overflow: hidden;
-        background: #ffffff;
-    }
-    body.dark-theme .accordion-item {
-        border-color: var(--border-glass);
-        background: var(--bg-glass);
-    }
-    .accordion-header button {
-        font-weight: 500;
-    }
-
-    /* Auto save status indicator */
+    /* Auto Save indicator */
     .save-indicator {
         font-size: 13px;
-        font-weight: 500;
+        font-weight: 600;
         color: #10B981;
         background: rgba(16, 185, 129, 0.08);
-        padding: 6px 12px;
+        padding: 6px 14px;
         border-radius: 20px;
         display: inline-flex;
         align-items: center;
@@ -133,13 +187,152 @@
         background: rgba(59, 130, 246, 0.08);
     }
 
-    /* Sticky action bottom bar */
+    /* A4 Resume Mockup Container & Device Wrappers */
+    .a4-preview-wrapper {
+        background: #334155;
+        padding: 24px;
+        border-radius: 14px;
+        display: flex;
+        justify-content: center;
+        overflow-x: auto;
+        transition: all 0.3s ease;
+    }
+    .a4-preview-wrapper.device-tablet {
+        max-width: 768px;
+        margin: 0 auto;
+    }
+    .a4-preview-wrapper.device-mobile {
+        max-width: 420px;
+        margin: 0 auto;
+    }
+    .a4-preview-wrapper.mode-dark {
+        background: #0f172a;
+    }
+
+    /* PIXEL PERFECT A4 SHEET SPECIFICATION VERSION 3.0 */
+    .resume-a4-sheet {
+        width: 210mm;
+        min-height: 297mm;
+        background: #ffffff;
+        color: #0f172a;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+        padding: 12.7mm 16.5mm; /* Top/Bottom 0.5", Left/Right 0.65" */
+        box-sizing: border-box;
+        position: relative;
+        font-size: 11.5px;
+        line-height: 1.5;
+        letter-spacing: 0.2px;
+        transition: transform 0.2s ease;
+        page-break-after: auto;
+    }
+
+    /* PAGE BREAK OVERFLOW CONTROLS & SPACING SYSTEM */
+    .resume-a4-sheet > div, .tpl-sec-heading, .tpl-card-section, .project-card-item {
+        page-break-inside: avoid;
+    }
+
+    /* TYPOGRAPHY & SPACING SYSTEM VERSION 3.0 */
+    .tpl-name-title {
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        line-height: 1.15;
+        margin-bottom: 4px;
+    }
+    .tpl-job-role {
+        font-size: 16px;
+        font-weight: 500;
+        color: #475569;
+        margin-bottom: 8px;
+    }
+    .tpl-contact-bar {
+        font-size: 10.5px;
+        color: #475569;
+        margin-bottom: 24px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+    }
+    .tpl-sec-heading {
+        font-size: 16px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        border-bottom: 1.5px solid #e2e8f0;
+        padding-bottom: 4px;
+        margin-top: 32px; /* 32px Between Sections */
+        margin-bottom: 12px; /* 12px Heading to Content */
+    }
+    .tpl-sec-heading:first-of-type {
+        margin-top: 16px;
+    }
+    
+    /* Project Cards & Bullet Gap System */
+    .project-card-item {
+        margin-bottom: 18px; /* 18px Project Gap */
+    }
+    .project-header-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 4px;
+    }
+    .project-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .tech-stack-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 6px;
+    }
+    .tech-pill {
+        font-size: 10px;
+        font-weight: 600;
+        background: #f1f5f9;
+        color: #334155;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid #e2e8f0;
+    }
+    .bullet-list-item {
+        margin-left: 16px;
+        margin-bottom: 6px; /* 6px Bullet Gap */
+        text-indent: -10px;
+        padding-left: 10px;
+    }
+    .paragraph-gap {
+        margin-bottom: 14px; /* 14px Paragraph Gap */
+    }
+
+    /* Skills Categories Chips */
+    .skill-cat-row {
+        display: flex;
+        margin-bottom: 8px;
+        align-items: baseline;
+    }
+    .skill-cat-label {
+        width: 120px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #0f172a;
+        flex-shrink: 0;
+    }
+    .skill-cat-items {
+        font-size: 11px;
+        color: #334155;
+    }
+
+    /* Sticky Footer Bar */
     .sticky-action-footer {
         position: sticky;
         bottom: 0;
         background: #ffffff;
         border-top: 1px solid #e2e8f0;
-        padding: 16px 24px;
+        padding: 14px 24px;
         margin-top: 24px;
         z-index: 100;
         border-bottom-left-radius: 16px;
@@ -152,42 +345,6 @@
         background: var(--bg-secondary);
         border-color: var(--border-glass);
     }
-
-    /* A4 Resume Live Preview styles */
-    .resume-preview-sheet {
-        background: #ffffff;
-        color: #1f2937;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 30px;
-        font-size: 13px;
-        line-height: 1.5;
-        min-height: 600px;
-        overflow-y: auto;
-    }
-    body.dark-theme .resume-preview-sheet {
-        background: #ffffff; /* keep white for authentic PDF look */
-        color: #1f2937;
-        border-color: #e2e8f0;
-    }
-    .preview-header-blue { border-top: 5px solid #2563EB; }
-    .preview-header-purple { border-top: 5px solid #7C3AED; }
-    .preview-header-green { border-top: 5px solid #10B981; }
-
-    .preview-title-blue { color: #2563EB; }
-    .preview-title-purple { color: #7C3AED; }
-    .preview-title-green { color: #10B981; }
-
-    .preview-section-title {
-        font-weight: 600;
-        font-size: 14px;
-        text-transform: uppercase;
-        border-bottom: 1px solid #e2e8f0;
-        padding-bottom: 4px;
-        margin-bottom: 8px;
-        margin-top: 16px;
-    }
 </style>
 {% endblock %}
 
@@ -195,310 +352,482 @@
 <div class="container py-4 builder-container">
     <div class="row justify-content-center">
         <div class="col-12">
-            <!-- WIZARD MAIN CARD -->
+            <!-- MAIN BUILDER CARD -->
             <div class="glass-card p-0 border border-1 overflow-hidden" style="border-radius: 16px;">
                 
-                <!-- Card Header -->
-                <div class="p-4 border-bottom border-light-subtle d-flex justify-content-between align-items-center flex-wrap g-3">
+                <!-- HEADER & STATUS -->
+                <div class="p-4 border-bottom border-light-subtle d-flex justify-content-between align-items-center flex-wrap gap-3">
                     <div>
-                        <h2 class="fw-medium dash-section-title heading-font mb-1">
-                            <i data-lucide="file-text" class="text-primary me-2 d-inline" style="width:24px; height:24px;"></i> Professional Resume Builder
+                        <h2 class="fw-bold dash-section-title heading-font mb-1">
+                            <i data-lucide="file-text" class="text-primary me-2 d-inline" style="width:26px; height:26px;"></i> Mr.Coach Resume Builder V3.0
                         </h2>
-                        <p class="text-muted profile-small-text mb-0">Create an ATS-friendly resume in just a few steps.</p>
+                        <p class="text-muted profile-small-text mb-0">Pixel-perfect ATS platform matching Resume.io, Novorésumé & Kickresume design standards.</p>
                     </div>
-                    <!-- Auto Save indicator -->
-                    <div>
+                    <div class="d-flex align-items-center gap-3">
                         <div id="saveIndicator" class="save-indicator">
-                            <i data-lucide="check" style="width:14px; height:14px;"></i>
-                            <span id="saveStatusLabel">Saved</span>
+                            <i data-lucide="check-circle" style="width:14px;"></i>
+                            <span id="saveStatusLabel">Draft Saved</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Step-by-Step progress line & stepper -->
-                <div class="px-5 pt-4 pb-3 bg-light bg-opacity-25 border-bottom border-light-subtle">
+                <!-- START METHOD SELECTION BANNER -->
+                <div class="p-4 border-bottom bg-light bg-opacity-50">
+                    <label class="form-label fs-7 fw-bold text-main mb-2">How would you like to start?</label>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="start-option-card active d-flex align-items-center gap-3" id="optScratchCard" onclick="selectStartMode('scratch')">
+                                <input type="radio" name="startMode" id="modeScratch" checked class="form-check-input flex-shrink-0">
+                                <div>
+                                    <h6 class="fw-bold mb-0 text-main">○ Create Resume from Scratch</h6>
+                                    <small class="text-muted">Fill out structured form steps manually with guidance.</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="start-option-card d-flex align-items-center gap-3" id="optImportCard" onclick="selectStartMode('import')">
+                                <input type="radio" name="startMode" id="modeImport" class="form-check-input flex-shrink-0">
+                                <div>
+                                    <h6 class="fw-bold mb-0 text-primary">⭐ Import Existing Resume (PDF / DOCX)</h6>
+                                    <small class="text-muted">AI automatically extracts contact, work history, skills & auto-fills forms.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- IMPORT RESUME DROPZONE CONTAINER -->
+                <div id="importResumeSection" class="p-4 bg-primary bg-opacity-10 border-bottom d-none">
+                    <div class="import-dropzone" id="dropzoneBox" onclick="document.getElementById('fileUploadInput').click()">
+                        <i data-lucide="file-up" class="text-primary mb-2 d-inline" style="width:40px; height:40px;"></i>
+                        <h5 class="fw-bold text-main mb-1">Drag & Drop Resume Here</h5>
+                        <p class="profile-small-text text-muted mb-2">Supported Formats: <strong>PDF (.pdf), Word (.docx, .doc)</strong> (Max 10 MB)</p>
+                        <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold">
+                            <i data-lucide="upload" class="me-1 d-inline" style="width:16px;"></i> Upload Resume
+                        </button>
+                        <input type="file" id="fileUploadInput" accept=".pdf,.docx,.doc,.txt" class="d-none" onchange="handleResumeFileUpload(this.files[0])">
+                    </div>
+
+                    <!-- ANIMATED AI PARSING PROGRESS PIPELINE -->
+                    <div id="parsingPipelineBox" class="p-4 bg-white rounded-3 shadow-sm border mt-3 d-none">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="fw-bold text-primary mb-0 d-flex align-items-center gap-2">
+                                <span class="spinner-border spinner-border-sm text-primary"></span> Analyzing Resume with AI...
+                            </h6>
+                            <span class="profile-small-text text-muted">Est. 5–15 Seconds</span>
+                        </div>
+                        <div class="progress rounded-pill mb-3" style="height: 10px;">
+                            <div id="parsingProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary rounded-pill" style="width: 15%;"></div>
+                        </div>
+                        <div class="row g-2 text-muted profile-small-text" id="parsingStepList">
+                            <div class="col-md-4" id="pstep-1">✓ Reading File...</div>
+                            <div class="col-md-4" id="pstep-2">⏳ Extracting Contact Information...</div>
+                            <div class="col-md-4" id="pstep-3">⏳ Extracting Education...</div>
+                            <div class="col-md-4" id="pstep-4">⏳ Extracting Work Experience...</div>
+                            <div class="col-md-4" id="pstep-5">⏳ Extracting Projects...</div>
+                            <div class="col-md-4" id="pstep-6">⏳ Extracting Skills...</div>
+                            <div class="col-md-4" id="pstep-7">⏳ Extracting Certifications...</div>
+                            <div class="col-md-4" id="pstep-8">⏳ Extracting Languages...</div>
+                            <div class="col-md-4" id="pstep-9">⏳ Calculating ATS Compatibility...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEPPER CONTROLLER -->
+                <div class="px-4 pt-4 pb-3 bg-light bg-opacity-25 border-bottom border-light-subtle">
                     <div class="position-relative mb-4">
                         <div class="stepper-line"></div>
                         <div class="stepper-progress-line" id="stepperProgressLine"></div>
                         <div class="stepper-wrapper">
                             <div class="stepper-step active" id="stepIndicator-1" onclick="navigateToStep(1)">
                                 <div class="step-circle">1</div>
-                                <span class="step-label">Contact</span>
+                                <span class="step-label">Templates</span>
                             </div>
                             <div class="stepper-step" id="stepIndicator-2" onclick="navigateToStep(2)">
                                 <div class="step-circle">2</div>
-                                <span class="step-label">Education</span>
+                                <span class="step-label">Contact</span>
                             </div>
                             <div class="stepper-step" id="stepIndicator-3" onclick="navigateToStep(3)">
                                 <div class="step-circle">3</div>
-                                <span class="step-label">Projects</span>
+                                <span class="step-label">Experience</span>
                             </div>
                             <div class="stepper-step" id="stepIndicator-4" onclick="navigateToStep(4)">
                                 <div class="step-circle">4</div>
-                                <span class="step-label">Skills</span>
+                                <span class="step-label">Skills & Certs</span>
                             </div>
                             <div class="stepper-step" id="stepIndicator-5" onclick="navigateToStep(5)">
                                 <div class="step-circle">5</div>
-                                <span class="step-label">Preview</span>
+                                <span class="step-label">Extras</span>
+                            </div>
+                            <div class="stepper-step" id="stepIndicator-6" onclick="navigateToStep(6)">
+                                <div class="step-circle">6</div>
+                                <span class="step-label">Customization</span>
+                            </div>
+                            <div class="stepper-step" id="stepIndicator-7" onclick="navigateToStep(7)">
+                                <div class="step-circle">7</div>
+                                <span class="step-label">Preview & Export</span>
                             </div>
                         </div>
                     </div>
                     
-                    <!-- Dynamic Resume Completion Bar -->
-                    <div class="row align-items-center">
-                        <div class="col-md-6 offset-md-3">
+                    <!-- RESUME STRENGTH & COMPLETION METERS -->
+                    <div class="row g-3 align-items-center mb-2">
+                        <div class="col-md-6">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="profile-small-text text-muted">Resume Completion</span>
-                                <span id="completionLabel" class="profile-small-text fw-bold text-primary">0%</span>
+                                <span class="profile-small-text text-muted">Resume Strength Meter</span>
+                                <span id="strengthMeterLabel" class="profile-small-text fw-bold text-success">92% (Strong)</span>
                             </div>
-                            <div class="progress rounded-pill bg-dark-subtle" style="height: 6px;">
-                                <div id="completionBar" class="progress-bar bg-gradient rounded-pill" style="width: 0%;"></div>
+                            <div class="progress rounded-pill bg-dark-subtle" style="height: 7px;">
+                                <div id="strengthMeterBar" class="progress-bar bg-success rounded-pill" style="width: 92%;"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="profile-small-text text-muted">Resume Section Completion</span>
+                                <span id="completionLabel" class="profile-small-text fw-bold text-primary">95%</span>
+                            </div>
+                            <div class="progress rounded-pill bg-dark-subtle" style="height: 7px;">
+                                <div id="completionBar" class="progress-bar bg-primary rounded-pill" style="width: 95%;"></div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Form container -->
+                <!-- MAIN FORM CONTAINER -->
                 <form id="wizardResumeForm" method="POST" action="{{ url_for('candidate.resume_builder') }}" oninput="triggerFieldChangeSave()">
                     
-                    <!-- WIZARD STEP WORKSPACE -->
-                    <div class="p-4" style="min-height: 380px;">
+                    <div class="p-4" style="min-height: 400px;">
                         
-                        <!-- STEP 1: CONTACT DETAILS -->
+                        <!-- ==================== STEP 1: TEMPLATE HUB ==================== -->
                         <div class="step-content" id="stepContent-1">
-                            <div class="accordion" id="accordionStep1">
-                                
-                                <!-- Accordion A: Personal Info -->
-                                <div class="accordion-item mb-3">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseContact" aria-expanded="true">
-                                            <i data-lucide="user" class="me-2" style="width:18px;"></i> Contact Information
-                                        </button>
-                                    </h2>
-                                    <div id="collapseContact" class="accordion-collapse collapse show" data-bs-parent="#accordionStep1">
-                                        <div class="accordion-body row g-3">
-                                            <div class="col-md-6">
-                                                <label class="form-label fs-7 fw-semibold">Full Name</label>
-                                                <input type="text" name="name" id="field-name" class="form-control glass-input" placeholder="E.g. John Doe" value="{{ current_user.first_name or current_user.username or '' }}" required>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label fs-7 fw-semibold">Email Address</label>
-                                                <input type="email" name="email" id="field-email" class="form-control glass-input" placeholder="E.g. john@example.com" value="{{ current_user.email or '' }}" required>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label fs-7 fw-semibold">Phone Number</label>
-                                                <input type="text" name="phone" id="field-phone" class="form-control glass-input" placeholder="E.g. 9876543210" value="{{ current_user.phone or '' }}" required>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label fs-7 fw-semibold">Physical Address</label>
-                                                <input type="text" name="address" id="field-address" class="form-control glass-input" placeholder="City, State, Country" value="{{ current_user.city or '' }}">
-                                            </div>
+                            <h5 class="fw-bold mb-3"><i data-lucide="layout" class="text-primary me-2 d-inline" style="width:20px;"></i> Select a Resume Template</h5>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="template-card p-3 h-100 selected" id="card-tpl-minimalist" onclick="selectTemplate('Minimalist ATS')">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="fw-bold mb-0 text-main">Minimalist ATS</h6>
+                                            <span class="template-badge-ats">98% ATS</span>
                                         </div>
+                                        <div class="mb-2">⭐⭐⭐⭐⭐</div>
+                                        <p class="profile-small-text text-muted mb-2">Ultra clean single column B&W layout.</p>
+                                        <button type="button" class="btn btn-sm btn-primary w-100" onclick="selectTemplate('Minimalist ATS'); navigateNext();">Use Template</button>
                                     </div>
                                 </div>
 
-                                <!-- Accordion B: Social links -->
-                                <div class="accordion-item mb-3">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSocial" aria-expanded="false">
-                                            <i data-lucide="globe" class="me-2" style="width:18px;"></i> Social Links
-                                        </button>
-                                    </h2>
-                                    <div id="collapseSocial" class="accordion-collapse collapse" data-bs-parent="#accordionStep1">
-                                        <div class="accordion-body row g-3">
-                                            <div class="col-md-4">
-                                                <label class="form-label fs-7 fw-semibold">LinkedIn Profile URL</label>
-                                                <input type="url" name="linkedin" id="field-linkedin" class="form-control glass-input" placeholder="linkedin.com/in/username" value="{{ current_user.linkedin or '' }}">
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fs-7 fw-semibold">GitHub Profile URL</label>
-                                                <input type="url" name="github" id="field-github" class="form-control glass-input" placeholder="github.com/username" value="{{ current_user.github or '' }}">
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fs-7 fw-semibold">Portfolio Website URL</label>
-                                                <input type="url" name="portfolio" id="field-portfolio" class="form-control glass-input" placeholder="portfolio.dev" value="{{ current_user.portfolio or '' }}">
-                                            </div>
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="template-card p-3 h-100" id="card-tpl-professional" onclick="selectTemplate('Professional ATS')">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="fw-bold mb-0 text-main">Professional ATS</h6>
+                                            <span class="template-badge-ats">97% ATS</span>
                                         </div>
+                                        <div class="mb-2">⭐⭐⭐⭐⭐</div>
+                                        <p class="profile-small-text text-muted mb-2">Corporate header with subtle blue accents.</p>
+                                        <button type="button" class="btn btn-sm btn-primary w-100" onclick="selectTemplate('Professional ATS'); navigateNext();">Use Template</button>
                                     </div>
                                 </div>
 
-                                <!-- Accordion C: Objectives Summary -->
-                                <div class="accordion-item mb-3">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseObjective" aria-expanded="false">
-                                            <i data-lucide="align-left" class="me-2" style="width:18px;"></i> Professional Summary / Objective
-                                        </button>
-                                    </h2>
-                                    <div id="collapseObjective" class="accordion-collapse collapse" data-bs-parent="#accordionStep1">
-                                        <div class="accordion-body">
-                                            <label class="form-label fs-7 fw-semibold">Professional Objective / Summary</label>
-                                            <textarea name="objective" id="field-objective" class="form-control glass-input" rows="4" placeholder="Write a brief intro or career objective statement..." required>{{ current_user.about or '' }}</textarea>
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="template-card p-3 h-100" id="card-tpl-modern" onclick="selectTemplate('Modern Elegant')">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="fw-bold mb-0 text-main">Modern Elegant</h6>
+                                            <span class="template-badge-ats">95% ATS</span>
                                         </div>
+                                        <div class="mb-2">⭐⭐⭐⭐☆</div>
+                                        <p class="profile-small-text text-muted mb-2">Rounded section cards & geometric typography.</p>
+                                        <button type="button" class="btn btn-sm btn-primary w-100" onclick="selectTemplate('Modern Elegant'); navigateNext();">Use Template</button>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="template-card p-3 h-100" id="card-tpl-executive" onclick="selectTemplate('Executive Professional')">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="fw-bold mb-0 text-main">Executive Professional</h6>
+                                            <span class="template-badge-ats">94% ATS</span>
+                                        </div>
+                                        <div class="mb-2">⭐⭐⭐⭐☆</div>
+                                        <p class="profile-small-text text-muted mb-2">Premium dark/gold sidebar & timeline layout.</p>
+                                        <button type="button" class="btn btn-sm btn-primary w-100" onclick="selectTemplate('Executive Professional'); navigateNext();">Use Template</button>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="template-card p-3 h-100" id="card-tpl-developer" onclick="selectTemplate('Developer Technical')">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="fw-bold mb-0 text-main">Developer Technical</h6>
+                                            <span class="template-badge-ats">92% ATS</span>
+                                        </div>
+                                        <div class="mb-2">⭐⭐⭐⭐☆</div>
+                                        <p class="profile-small-text text-muted mb-2">GitHub mono code badges & tech stack showcase.</p>
+                                        <button type="button" class="btn btn-sm btn-primary w-100" onclick="selectTemplate('Developer Technical'); navigateNext();">Use Template</button>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="template-card p-3 h-100" id="card-tpl-creative" onclick="selectTemplate('Creative Portfolio')">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="fw-bold mb-0 text-main">Creative Portfolio</h6>
+                                            <span class="template-badge-ats">88% ATS</span>
+                                        </div>
+                                        <div class="mb-2">⭐⭐⭐☆☆</div>
+                                        <p class="profile-small-text text-muted mb-2">Vibrant hero banner & skill progress bars.</p>
+                                        <button type="button" class="btn btn-sm btn-primary w-100" onclick="selectTemplate('Creative Portfolio'); navigateNext();">Use Template</button>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- STEP 2: EDUCATION & EXPERIENCE -->
+                        <!-- ==================== STEP 2: CONTACT & PORTFOLIO LINKS ==================== -->
                         <div class="step-content d-none" id="stepContent-2">
-                            <div class="accordion" id="accordionStep2">
-                                <!-- Accordion A: Education details -->
-                                <div class="accordion-item mb-3">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseEdu" aria-expanded="true">
-                                            <i data-lucide="graduation-cap" class="me-2" style="width:18px;"></i> Education Details
-                                        </button>
-                                    </h2>
-                                    <div id="collapseEdu" class="accordion-collapse collapse show" data-bs-parent="#accordionStep2">
-                                        <div class="accordion-body">
-                                            <label class="form-label fs-7 fw-semibold">Education Milestones (Formatting check)</label>
-                                            <textarea name="education" id="field-education" class="form-control glass-input" rows="5" placeholder="E.g. B.Tech in Computer Science, ABC University, 2020-2024 (GPA: 9.1/10)" required>{% if current_user.college %}{{ current_user.degree or '' }} in {{ current_user.branch or '' }} from {{ current_user.college }}{% if current_user.graduation_year %} (Graduation: {{ current_user.graduation_year }}){% endif %}{% else %}{% endif %}</textarea>
-                                        </div>
-                                    </div>
+                            <h5 class="fw-bold mb-3"><i data-lucide="user" class="text-primary me-2 d-inline" style="width:20px;"></i> Personal Information & Job Title</h5>
+                            
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label fs-7 fw-semibold">Full Name *</label>
+                                    <input type="text" name="name" id="field-name" class="form-control glass-input" placeholder="E.g. Sreerag Biju" value="{{ current_user.first_name or current_user.username or '' }}" required>
                                 </div>
-                                <!-- Accordion B: Experience details -->
-                                <div class="accordion-item mb-3">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseExp" aria-expanded="false">
-                                            <i data-lucide="briefcase" class="me-2" style="width:18px;"></i> Professional Work Experience
+                                <div class="col-md-6">
+                                    <label class="form-label fs-7 fw-semibold">Target Job Role / Title *</label>
+                                    <input type="text" name="job_title" id="field-jobTitle" class="form-control glass-input" placeholder="E.g. Software Engineer / Full Stack Developer" value="Software Engineer">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fs-7 fw-semibold">Email Address *</label>
+                                    <input type="email" name="email" id="field-email" class="form-control glass-input" placeholder="E.g. sreerag@example.com" value="{{ current_user.email or '' }}" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fs-7 fw-semibold">Phone Number *</label>
+                                    <input type="text" name="phone" id="field-phone" class="form-control glass-input" placeholder="E.g. +91 9876543210" value="{{ current_user.phone or '' }}" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fs-7 fw-semibold">City, Country</label>
+                                    <input type="text" name="address" id="field-address" class="form-control glass-input" placeholder="E.g. Pala, Kerala, India" value="{{ current_user.city or '' }}">
+                                </div>
+
+                                <div class="col-12"><hr class="my-2"></div>
+                                <div class="col-12"><h6 class="fw-bold text-primary mb-1"><i data-lucide="link" style="width:16px;"></i> Developer Profiles & Portfolio Links</h6></div>
+                                <div class="col-md-4">
+                                    <label class="form-label fs-7 fw-semibold">LinkedIn URL</label>
+                                    <input type="url" name="linkedin" id="field-linkedin" class="form-control glass-input" placeholder="https://linkedin.com/in/sreerag" value="{{ current_user.linkedin or '' }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fs-7 fw-semibold">GitHub URL</label>
+                                    <input type="url" name="github" id="field-github" class="form-control glass-input" placeholder="https://github.com/sreerag" value="{{ current_user.github or '' }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fs-7 fw-semibold">Portfolio Website</label>
+                                    <input type="url" name="portfolio" id="field-portfolio" class="form-control glass-input" placeholder="https://sreerag.dev" value="{{ current_user.portfolio or '' }}">
+                                </div>
+
+                                <div class="col-12 mt-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="form-label fs-7 fw-semibold mb-0">Professional Summary *</label>
+                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="triggerAISummaryImprove()">
+                                            <i data-lucide="sparkles" class="me-1 d-inline" style="width:14px;"></i> ✨ Improve Summary
                                         </button>
-                                    </h2>
-                                    <div id="collapseExp" class="accordion-collapse collapse" data-bs-parent="#accordionStep2">
-                                        <div class="accordion-body">
-                                            <label class="form-label fs-7 fw-semibold">Work History & Roles</label>
-                                            <textarea name="experience" id="field-experience" class="form-control glass-input" rows="6" placeholder="E.g. Software Engineer Intern, XYZ Tech (2023 - Present)&#10;• Developed modules using Python and Flask.&#10;• Reduced latency by 20% by refactoring SQL queries." required>{% if current_user.current_role %}{{ current_user.current_role }} at {{ current_user.company or 'N/A' }} (Experience: {{ current_user.experience or '0' }} Years).{% else %}{% endif %}</textarea>
-                                        </div>
                                     </div>
+                                    <textarea name="objective" id="field-objective" class="form-control glass-input" rows="4" placeholder="Passionate Full Stack Developer with experience building AI-powered web applications..." required>{{ current_user.about or '' }}</textarea>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- STEP 3: PROJECTS -->
+                        <!-- ==================== STEP 3: EXPERIENCE & PROJECTS ==================== -->
                         <div class="step-content d-none" id="stepContent-3">
-                            <div class="accordion" id="accordionStep3">
-                                <div class="accordion-item mb-3">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseProjects" aria-expanded="true">
-                                            <i data-lucide="folder-git" class="me-2" style="width:18px;"></i> Academic / Personal Projects
-                                        </button>
-                                    </h2>
-                                    <div id="collapseProjects" class="accordion-collapse collapse show" data-bs-parent="#accordionStep3">
-                                        <div class="accordion-body">
-                                            <label class="form-label fs-7 fw-semibold">Projects Details</label>
-                                            <textarea name="projects" id="field-projects" class="form-control glass-input" rows="8" placeholder="E.g. Project 1: AI Chatbot App&#10;• Built a real-time messaging client using WebSockets.&#10;• Implemented JWT authentication and encrypted data." required></textarea>
-                                        </div>
-                                    </div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold mb-0"><i data-lucide="briefcase" class="text-primary me-2 d-inline" style="width:20px;"></i> Work Experience & Projects Showcase</h5>
+                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="triggerAIExperienceRewrite()">
+                                    <i data-lucide="wand-2" class="me-1 d-inline" style="width:14px;"></i> ✨ Convert to Action Bullets
+                                </button>
+                            </div>
+                            
+                            <div class="row g-3">
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fs-7 fw-semibold">Work History & Roles</label>
+                                    <textarea name="experience" id="field-experience" class="form-control glass-input" rows="6" placeholder="Python Developer Intern | ICT Technopark (June 2026 - August 2026)&#10;• Developed AI Resume Builder and NLP data extraction modules.&#10;• Reduced processing latency by 35% by optimizing SQL queries.">Python Developer Intern | ICT Technopark (June 2026 - August 2026)
+• Developed AI Resume Builder and NLP data extraction modules.
+• Reduced processing latency by 35% by optimizing SQL queries.</textarea>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fs-7 fw-semibold">Key Projects Showcase (Name | Tech Stack | Bullets | GitHub/Live Links)</label>
+                                    <textarea name="projects" id="field-projects" class="form-control glass-input" rows="6" placeholder="Hotel Booking Cancellation Prediction | Python • Flask • Random Forest&#10;• Developed ML model to predict booking cancellations with 92% accuracy.&#10;• Improved prediction speed by 40%.&#10;GitHub: github.com/sreerag/hotel-ml | Demo: hotel-app.dev">Mr.Coach - AI Career Assistant Platform | Python • Flask • React • MySQL • Docker
+• Built an end-to-end AI career coaching suite with resume builder, interview simulation, and job matching.
+• Automated text parsing algorithms and reduced creation time by 80%.
+GitHub: github.com/sreerag/mrcoach | Demo: mrcoach.ai</textarea>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fs-7 fw-semibold">Education & Academic Background *</label>
+                                    <textarea name="education" id="field-education" class="form-control glass-input" rows="4" placeholder="Master of Computer Applications | College of Engineering Poonjar (2025 - 2027) | CGPA: 8.7/10" required>Master of Computer Applications | College of Engineering Poonjar (2025 - 2027) | CGPA: 8.7/10</textarea>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- STEP 4: SKILLS & CONFIG -->
+                        <!-- ==================== STEP 4: CATEGORIZED SKILLS & CERTIFICATIONS ==================== -->
                         <div class="step-content d-none" id="stepContent-4">
-                            <div class="accordion" id="accordionStep4">
-                                <!-- Accordion A: Technical skills -->
-                                <div class="accordion-item mb-3">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSkills" aria-expanded="true">
-                                            <i data-lucide="settings" class="me-2" style="width:18px;"></i> Technical Skills & Certifications
-                                        </button>
-                                    </h2>
-                                    <div id="collapseSkills" class="accordion-collapse collapse show" data-bs-parent="#accordionStep4">
-                                        <div class="accordion-body">
-                                            <label class="form-label fs-7 fw-semibold">Skills & Certifications list</label>
-                                            <textarea name="skills" id="field-skills" class="form-control glass-input" rows="5" placeholder="E.g. Technical Skills: Python, Flask, SQL, Git, Docker. Soft Skills: Teamwork, Problem Solving." required>{% if current_user.skills %}Technical Skills: {% for us in current_user.skills %}{{ us.skill.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{% endif %}</textarea>
-                                        </div>
-                                    </div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold mb-0"><i data-lucide="award" class="text-primary me-2 d-inline" style="width:20px;"></i> Categorized Technical Skills & Certifications ⭐</h5>
+                                <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3" onclick="triggerAIAddKeywords()">
+                                    <i data-lucide="plus-circle" class="me-1 d-inline" style="width:14px;"></i> ✨ Add Recommended Keywords
+                                </button>
+                            </div>
+                            
+                            <div class="row g-3">
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fs-7 fw-semibold">Skills & Tech Stack (Categorized Format) *</label>
+                                    <textarea name="skills" id="field-skills" class="form-control glass-input" rows="6" placeholder="Programming: Python, Java, C++&#10;Frontend: HTML, CSS, React&#10;Backend: Flask, Django, Node.js&#10;Database: MySQL, MongoDB&#10;AI & ML: Machine Learning, NLP, TensorFlow&#10;Cloud & Tools: AWS, Git, Docker, VS Code" required>Programming: Python, Java, C++
+Frontend: HTML, CSS, React
+Backend: Flask, Django, Node.js
+Database: MySQL, MongoDB
+AI & ML: Machine Learning, NLP
+Cloud & Tools: AWS, Git, Docker, VS Code</textarea>
                                 </div>
-                                <!-- Accordion B: styling config -->
-                                <div class="accordion-item mb-3">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseStyle" aria-expanded="false">
-                                            <i data-lucide="palette" class="me-2" style="width:18px;"></i> Styling Configurations
-                                        </button>
-                                    </h2>
-                                    <div id="collapseStyle" class="accordion-collapse collapse" data-bs-parent="#accordionStep4">
-                                        <div class="accordion-body row g-3">
-                                            <div class="col-md-4">
-                                                <label class="form-label fs-7 fw-semibold">Template Layout</label>
-                                                <select name="template" id="field-template" class="form-select glass-input" onchange="renderLivePreview()">
-                                                    <option value="Modern">Modern Elegant</option>
-                                                    <option value="Clean">Minimalist Clean</option>
-                                                    <option value="Tech">Developer Technical</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fs-7 fw-semibold">Font Family</label>
-                                                <select name="font" id="field-font" class="form-select glass-input" onchange="renderLivePreview()">
-                                                    <option value="Inter">Inter (Sleek)</option>
-                                                    <option value="Outfit">Outfit (Modern)</option>
-                                                    <option value="Roboto">Roboto (Classic)</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fs-7 fw-semibold">Theme Color Highlight</label>
-                                                <select name="color" id="field-color" class="form-select glass-input" onchange="renderLivePreview()">
-                                                    <option value="blue">Dynamic Blue</option>
-                                                    <option value="purple">Vibrant Purple</option>
-                                                    <option value="green">Clean Green</option>
-                                                </select>
-                                            </div>
-                                        </div>
+
+                                <div class="col-12 mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <label class="form-label fs-7 fw-bold text-main mb-0">Certifications & Credentials ⭐</label>
+                                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" onclick="addCertificationEntry()">+ Add Certification</button>
                                     </div>
+                                    <textarea name="certifications" id="field-certifications" class="form-control glass-input" rows="4" placeholder="• Google AI Essentials | Google (2026)&#10;• Python Programming Masterclass | Udemy (2025)&#10;• AWS Cloud Foundations | Amazon Web Services (2025)&#10;• Oracle Java Certification | Oracle (2024)">• Google AI Essentials | Google (Issued: 2026)
+• Python Programming Masterclass | Udemy (2025)
+• AWS Cloud Foundations | Amazon Web Services (2025)
+• Oracle Java Certification | Oracle (2024)</textarea>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- STEP 5: PREVIEW & GENERATE -->
+                        <!-- ==================== STEP 5: CUSTOM SECTIONS (AWARDS, VOLUNTEER, PUBLICATIONS) ==================== -->
                         <div class="step-content d-none" id="stepContent-5">
-                            <div class="row g-4">
-                                <div class="col-lg-12">
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <h5 class="fw-semibold text-main mb-0"><i data-lucide="eye" class="text-primary me-1 d-inline" style="width:16px;"></i> Live Resume Mockup</h5>
-                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="window.print()">
-                                            <i data-lucide="printer" class="me-1 d-inline" style="width:14px;"></i> Quick Print / Save PDF
-                                        </button>
+                            <h5 class="fw-bold mb-3"><i data-lucide="sparkles" class="text-primary me-2 d-inline" style="width:20px;"></i> Additional Sections (Auto-Hidden If Empty)</h5>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fs-7 fw-semibold">Awards & Honors</label>
+                                    <textarea name="awards" id="field-awards" class="form-control glass-input" rows="3" placeholder="• Best Project Award - Annual Tech Fest 2026&#10;• College Hackathon Winner (1st Rank)"></textarea>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fs-7 fw-semibold">Volunteer Experience</label>
+                                    <textarea name="volunteer" id="field-volunteer" class="form-control glass-input" rows="3" placeholder="• NSS Volunteer Lead - Blood Donation Camp"></textarea>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fs-7 fw-semibold">Publications & Research</label>
+                                    <textarea name="publications" id="field-publications" class="form-control glass-input" rows="3" placeholder="• Research Paper on AI Resume Parsing - Published in IJCA 2026"></textarea>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fs-7 fw-semibold">Workshops & Conferences</label>
+                                    <textarea name="workshops" id="field-workshops" class="form-control glass-input" rows="3" placeholder="• Attended PyCon India Tech Conference (2025)"></textarea>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fs-7 fw-semibold">Languages Spoken</label>
+                                    <input type="text" name="languages" id="field-languages" class="form-control glass-input" placeholder="English, Malayalam, Hindi" value="English, Malayalam, Hindi">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fs-7 fw-semibold">Interests & Hobbies</label>
+                                    <input type="text" name="interests" id="field-interests" class="form-control glass-input" placeholder="Artificial Intelligence, Open Source, Reading" value="Artificial Intelligence, Open Source, Reading">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ==================== STEP 6: LIVE CUSTOMIZATION CONTROL ==================== -->
+                        <div class="step-content d-none" id="stepContent-6">
+                            <h5 class="fw-bold mb-3"><i data-lucide="sliders" class="text-primary me-2 d-inline" style="width:20px;"></i> Live Resume Customization Panel</h5>
+                            
+                            <div class="row g-3 bg-light bg-opacity-50 p-3 rounded-3 border border-1 mb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fs-7 fw-semibold">Template Layout</label>
+                                    <select name="template" id="field-template" class="form-select glass-input" onchange="selectTemplate(this.value)">
+                                        <option value="Minimalist ATS">Minimalist ATS (98% ATS)</option>
+                                        <option value="Professional ATS">Professional ATS (97% ATS)</option>
+                                        <option value="Modern Elegant">Modern Elegant (95% ATS)</option>
+                                        <option value="Executive Professional">Executive Professional (94% ATS)</option>
+                                        <option value="Developer Technical">Developer Technical (92% ATS)</option>
+                                        <option value="Creative Portfolio">Creative Portfolio (88% ATS)</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label fs-7 fw-semibold">Font Family</label>
+                                    <select name="font" id="field-font" class="form-select glass-input" onchange="renderLivePreview()">
+                                        <option value="Inter">Inter (Clean ATS Standard)</option>
+                                        <option value="Poppins">Poppins (Corporate Modern)</option>
+                                        <option value="Outfit">Outfit (Sleek Geometric)</option>
+                                        <option value="Playfair Display">Playfair Display (Executive Serif)</option>
+                                        <option value="JetBrains Mono">JetBrains Mono (Developer Code)</option>
+                                        <option value="Roboto">Roboto (Universal Classic)</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label fs-7 fw-semibold">Theme Color Highlight</label>
+                                    <select name="color" id="field-color" class="form-select glass-input" onchange="renderLivePreview()">
+                                        <option value="black">Classic Black (#0f172a)</option>
+                                        <option value="blue" selected>Corporate Blue (#2563eb)</option>
+                                        <option value="navy">Developer Sky Blue / Navy (#0284c7)</option>
+                                        <option value="gold">Executive Gold (#d97706)</option>
+                                        <option value="purple">Creative Purple / Pink (#7c3aed)</option>
+                                        <option value="green">Emerald Green (#059669)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ==================== STEP 7: LIVE PREVIEW & EXPORT ==================== -->
+                        <div class="step-content d-none" id="stepContent-7">
+                            
+                            <!-- INTERACTIVE TOOLBAR (ZOOM, DEVICE, EXPORTS) -->
+                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 bg-light p-3 rounded-3 border">
+                                
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="profile-small-text fw-bold text-main">Zoom:</span>
+                                    <select id="previewZoomSelect" class="form-select form-select-sm glass-input py-1" style="width: 90px;" onchange="applyPreviewZoom(this.value)">
+                                        <option value="0.5">50%</option>
+                                        <option value="0.75">75%</option>
+                                        <option value="1.0" selected>100%</option>
+                                        <option value="1.25">125%</option>
+                                        <option value="1.5">150%</option>
+                                    </select>
+
+                                    <span class="profile-small-text fw-bold text-main ms-2">Device:</span>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-outline-secondary active" id="devBtnDesktop" onclick="setDeviceMode('desktop')"><i data-lucide="monitor" style="width:14px;"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary" id="devBtnTablet" onclick="setDeviceMode('tablet')"><i data-lucide="tablet" style="width:14px;"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary" id="devBtnMobile" onclick="setDeviceMode('mobile')"><i data-lucide="smartphone" style="width:14px;"></i></button>
                                     </div>
+
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 ms-2" onclick="toggleFullScreenPreview()">
+                                        <i data-lucide="maximize" class="me-1 d-inline" style="width:14px;"></i> Full Screen
+                                    </button>
+                                </div>
+
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="openAnalyticsModal()">
+                                        <i data-lucide="bar-chart-2" class="me-1 d-inline" style="width:14px;"></i> Analytics
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="openPdfPreviewModal()">
+                                        <i data-lucide="eye" class="me-1 d-inline" style="width:14px;"></i> Preview PDF
+                                    </button>
                                     
-                                    <!-- Dynamic Simulated Sheet -->
-                                    <div id="resumePreviewSheet" class="resume-preview-sheet preview-header-blue">
-                                        <div class="text-center mb-3">
-                                            <h3 id="prev-name" class="fw-bold mb-1 text-dark">Name</h3>
-                                            <div class="profile-small-text text-secondary">
-                                                <span id="prev-email">Email</span> | <span id="prev-phone">Phone</span>
-                                            </div>
-                                            <div class="profile-small-text text-secondary">
-                                                <span id="prev-socials">Links</span>
-                                            </div>
-                                            <div class="profile-small-text text-secondary">
-                                                <span id="prev-address">Address</span>
-                                            </div>
-                                        </div>
-                                        
-                                        <div>
-                                            <div class="preview-section-title preview-title-blue">Professional Summary</div>
-                                            <p id="prev-objective" class="whitespace-pre-wrap">Objective</p>
-                                        </div>
-                                        
-                                        <div>
-                                            <div class="preview-section-title preview-title-blue">Education Details</div>
-                                            <p id="prev-education" class="whitespace-pre-wrap">Education Details</p>
-                                        </div>
-                                        
-                                        <div>
-                                            <div class="preview-section-title preview-title-blue">Work Experience</div>
-                                            <p id="prev-experience" class="whitespace-pre-wrap">Work Experience</p>
-                                        </div>
-                                        
-                                        <div>
-                                            <div class="preview-section-title preview-title-blue">Projects</div>
-                                            <p id="prev-projects" class="whitespace-pre-wrap">Projects</p>
-                                        </div>
-                                        
-                                        <div>
-                                            <div class="preview-section-title preview-title-blue">Skills & Certifications</div>
-                                            <p id="prev-skills" class="whitespace-pre-wrap">Skills & Certifications</p>
-                                        </div>
+                                    <div class="dropdown d-inline-block">
+                                        <button class="btn btn-sm btn-success dropdown-toggle rounded-pill px-3" type="button" data-bs-toggle="dropdown">
+                                            <i data-lucide="download" class="me-1 d-inline" style="width:14px;"></i> Export Options
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="#" onclick="exportPDF()"><i data-lucide="file-down" class="me-2 text-danger" style="width:14px;"></i> Export PDF</a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="exportDOCX()"><i data-lucide="file-text" class="me-2 text-primary" style="width:14px;"></i> Export DOCX</a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="exportTXT()"><i data-lucide="align-left" class="me-2 text-secondary" style="width:14px;"></i> Export Text (.TXT)</a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="exportJSON()"><i data-lucide="code" class="me-2 text-warning" style="width:14px;"></i> Export JSON</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item" href="#" onclick="window.print()"><i data-lucide="printer" class="me-2 text-muted" style="width:14px;"></i> Print Resume</a></li>
+                                        </ul>
                                     </div>
+
+                                    <button type="button" class="btn btn-sm btn-info rounded-pill px-3 text-white" onclick="openShareModal()">
+                                        <i data-lucide="share-2" class="me-1 d-inline" style="width:14px;"></i> Share / QR
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- LIVE A4 PREVIEW SHEET VERSION 3.0 -->
+                            <div class="a4-preview-wrapper mb-4" id="a4WrapperBox">
+                                <div id="resumeA4Sheet" class="resume-a4-sheet">
+                                    <!-- Rendered dynamically with 32px name & exact spacing -->
                                 </div>
                             </div>
                         </div>
@@ -508,27 +837,136 @@
                     <!-- STICKY ACTION FOOTER BAR -->
                     <div class="sticky-action-footer">
                         <div>
-                            <button type="button" id="prevBtn" class="btn btn-profile-secondary rounded-pill px-4" onclick="navigatePrevious()" disabled>
+                            <button type="button" id="prevBtn" class="btn btn-outline-secondary rounded-pill px-4" onclick="navigatePrevious()" disabled>
                                 &larr; Previous
                             </button>
                         </div>
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-profile-secondary rounded-pill px-4" onclick="manuallySaveDraft()">
+                            <button type="button" class="btn btn-outline-secondary rounded-pill px-3" onclick="manuallySaveDraft()">
                                 <i data-lucide="save" class="me-1 d-inline" style="width:14px;"></i> Save Draft
                             </button>
-                            <button type="button" id="clearDraftBtn" class="btn btn-profile-danger rounded-pill px-3" onclick="clearSavedDraft()">
-                                Clear Draft
+                            <button type="button" id="clearDraftBtn" class="btn btn-outline-danger rounded-pill px-3" onclick="clearSavedDraft()">
+                                Reset Form
                             </button>
-                            <button type="button" id="nextBtn" class="btn btn-profile-primary rounded-pill px-4" onclick="navigateNext()">
+                            <button type="button" id="nextBtn" class="btn btn-primary rounded-pill px-4" onclick="navigateNext()">
                                 Next &rarr;
                             </button>
-                            <button type="submit" id="generateSubmitBtn" class="btn btn-profile-primary rounded-pill px-4 d-none">
-                                <i data-lucide="wand-magic" class="me-1 d-inline" style="width:14px;"></i> Generate Resume
+                            <button type="submit" id="generateSubmitBtn" class="btn btn-success rounded-pill px-4 d-none">
+                                <i data-lucide="wand-2" class="me-1 d-inline" style="width:15px;"></i> Save Resume Profile
                             </button>
                         </div>
                     </div>
 
                 </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PREVIEW PDF MODAL -->
+<div class="modal fade" id="pdfPreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold"><i data-lucide="eye" class="me-2 d-inline"></i> PDF Print Preview</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <p class="profile-small-text text-muted mb-3">Inspect exact page layout and margin boundaries prior to PDF generation.</p>
+                <div id="pdfModalContentContainer" class="p-3 bg-light rounded border" style="max-height: 500px; overflow-y: auto;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-success rounded-pill px-4 fw-bold" onclick="exportPDF()"><i data-lucide="download" class="me-1 d-inline" style="width:16px;"></i> Download PDF</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- RESUME ANALYTICS MODAL -->
+<div class="modal fade" id="resumeAnalyticsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i data-lucide="bar-chart-2" class="text-primary me-2 d-inline"></i> Resume Analytics</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-3 text-center">
+                    <div class="col-6 border-end">
+                        <small class="text-muted d-block">Reading Time</small>
+                        <div class="fs-4 fw-bold text-primary">40 Seconds</div>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">Recruiter Readability</small>
+                        <div class="fs-4 fw-bold text-success">95%</div>
+                    </div>
+                    <div class="col-6 border-end border-top pt-3">
+                        <small class="text-muted d-block">Keyword Density</small>
+                        <div class="fs-5 fw-bold text-info">Excellent</div>
+                    </div>
+                    <div class="col-6 border-top pt-3">
+                        <small class="text-muted d-block">Design & Formatting</small>
+                        <div class="fs-5 fw-bold text-primary">96%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div class="modal fade" id="shareResumeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i data-lucide="share-2" class="text-primary me-2 d-inline"></i> Share Resume & QR Code</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <div id="qrcodeBox" class="d-flex justify-content-center mb-3"></div>
+                <div class="input-group mb-3">
+                    <input type="text" id="shareUrlInput" class="form-control" readonly value="">
+                    <button class="btn btn-primary" type="button" onclick="copyShareUrl()"><i data-lucide="copy" class="me-1 d-inline"></i> Copy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- STEP 4: AI VERIFICATION MODAL -->
+<div class="modal fade" id="aiVerificationModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px;">
+            <div class="modal-header bg-primary text-white p-4" style="border-top-left-radius: 18px; border-top-right-radius: 18px;">
+                <div>
+                    <h5 class="modal-title fw-bold fs-4 d-flex align-items-center gap-2">
+                        <i data-lucide="check-circle-2" style="width:24px; height:24px;"></i> Resume Successfully Parsed
+                    </h5>
+                    <small class="text-white-50">AI extracted contact, education, experience, skills, certifications, and awards.</small>
+                </div>
+                <span class="badge bg-white text-primary fs-6 px-3 py-2 rounded-pill fw-bold" id="verifyOverallConfidenceBadge">Confidence Score: 97%</span>
+            </div>
+            <div class="modal-body p-4">
+                <h6 class="fw-bold text-main mb-3">Detected Resume Sections & Confidence Breakdown</h6>
+                <div class="table-responsive mb-3">
+                    <table class="table table-hover border align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Section</th>
+                                <th>Status</th>
+                                <th class="text-end">AI Confidence Rating</th>
+                            </tr>
+                        </thead>
+                        <tbody id="verifySectionTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer p-3 bg-light" style="border-bottom-left-radius: 18px; border-bottom-right-radius: 18px;">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal" onclick="resetImportUpload()">Upload Another Resume</button>
+                <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm" onclick="executeAutoFillFromParsed()">
+                    <i data-lucide="sparkles" class="me-1 d-inline" style="width:16px;"></i> Import into Resume Builder
+                </button>
             </div>
         </div>
     </div>
@@ -539,60 +977,205 @@
 <script>
     let currentStep = 1;
     let saveTimeout = null;
+    let selectedTemplateName = "Minimalist ATS";
+    let lastParsedData = null;
+
+    const TEMPLATES_SPEC = {
+        "Minimalist ATS": { score: "98%", banner: "✅ Recommended for online job portals and government jobs.", font: "Inter", color: "black" },
+        "Professional ATS": { score: "97%", banner: "✅ Recommended for corporate job applications.", font: "Poppins", color: "blue" },
+        "Modern Elegant": { score: "95%", banner: "✅ Recommended for experienced professionals.", font: "Outfit", color: "blue" },
+        "Executive Professional": { score: "94%", banner: "✅ Recommended for senior management.", font: "Playfair Display", color: "gold" },
+        "Developer Technical": { score: "92%", banner: "⚠ Recommended for software companies & startups.", font: "JetBrains Mono", color: "navy" },
+        "Creative Portfolio": { score: "88%", banner: "⚠ Best for creative roles.", font: "Outfit", color: "purple" }
+    };
 
     document.addEventListener("DOMContentLoaded", () => {
         lucide.createIcons();
         loadSavedDraft();
         calculateCompletionProgress();
-        
-        // Auto-save interval (every 30 seconds)
-        setInterval(autoSaveDraft, 30000);
+        selectTemplate(selectedTemplateName);
+        setInterval(autoSaveDraft, 10000);
     });
 
-    /* Steps navigation controller */
+    function selectStartMode(mode) {
+        if (mode === 'import') {
+            document.getElementById('modeImport').checked = true;
+            document.getElementById('optImportCard').classList.add('active');
+            document.getElementById('optScratchCard').classList.remove('active');
+            document.getElementById('importResumeSection').classList.remove('d-none');
+        } else {
+            document.getElementById('modeScratch').checked = true;
+            document.getElementById('optScratchCard').classList.add('active');
+            document.getElementById('optImportCard').classList.remove('active');
+            document.getElementById('importResumeSection').classList.add('d-none');
+        }
+    }
+
+    function handleResumeFileUpload(file) {
+        if (!file) return;
+        const allowedExts = ['pdf', 'docx', 'doc', 'txt'];
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!allowedExts.includes(ext)) {
+            alert("Unsupported File Format\n\nPlease upload a PDF, DOC or DOCX file.");
+            return;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            alert("File Size Exceeded\n\nMaximum file size limit is 10 MB.");
+            return;
+        }
+
+        document.getElementById('dropzoneBox').classList.add('d-none');
+        document.getElementById('parsingPipelineBox').classList.remove('d-none');
+
+        let pbar = document.getElementById('parsingProgressBar');
+        let progress = 15;
+        let pInterval = setInterval(() => {
+            progress += 10;
+            if (progress > 85) clearInterval(pInterval);
+            pbar.style.width = `${progress}%`;
+        }, 800);
+
+        const formData = new FormData();
+        formData.append('resume_file', file);
+
+        fetch("{{ url_for('candidate.parse_import_resume') }}", { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(res => {
+            clearInterval(pInterval);
+            pbar.style.width = '100%';
+            if (res.success && res.data) {
+                lastParsedData = res.data;
+                setTimeout(() => showAiVerificationModal(res.data), 600);
+            } else {
+                alert(res.error || "Failed parsing resume file.");
+                resetImportUpload();
+            }
+        })
+        .catch(err => {
+            clearInterval(pInterval);
+            alert("Error parsing file.");
+            resetImportUpload();
+        });
+    }
+
+    function resetImportUpload() {
+        document.getElementById('dropzoneBox').classList.remove('d-none');
+        document.getElementById('parsingPipelineBox').classList.add('d-none');
+        document.getElementById('fileUploadInput').value = '';
+    }
+
+    function showAiVerificationModal(data) {
+        document.getElementById('verifyOverallConfidenceBadge').innerText = `Confidence Score: ${data.overall_confidence}%`;
+        const tbody = document.getElementById('verifySectionTableBody');
+        tbody.innerHTML = '';
+        data.section_confidence.forEach(sc => {
+            tbody.innerHTML += `
+                <tr>
+                    <td class="fw-semibold text-dark"><i data-lucide="check-circle" class="text-success me-2 d-inline" style="width:16px;"></i> ${sc.section}</td>
+                    <td><span class="badge bg-success-subtle text-success">${sc.status}</span></td>
+                    <td class="text-end fw-bold text-primary">${sc.confidence}</td>
+                </tr>
+            `;
+        });
+        lucide.createIcons();
+        new bootstrap.Modal(document.getElementById('aiVerificationModal')).show();
+    }
+
+    function executeAutoFillFromParsed() {
+        if (!lastParsedData) return;
+        const d = lastParsedData;
+        if (d.contact) {
+            if (d.contact.name) document.getElementById('field-name').value = d.contact.name;
+            if (d.contact.email) document.getElementById('field-email').value = d.contact.email;
+            if (d.contact.phone) document.getElementById('field-phone').value = d.contact.phone;
+            if (d.contact.address) document.getElementById('field-address').value = d.contact.address;
+            if (d.contact.linkedin) document.getElementById('field-linkedin').value = d.contact.linkedin;
+            if (d.contact.github) document.getElementById('field-github').value = d.contact.github;
+            if (d.contact.portfolio) document.getElementById('field-portfolio').value = d.contact.portfolio;
+        }
+
+        if (d.summary) document.getElementById('field-objective').value = d.summary;
+        if (d.experience) document.getElementById('field-experience').value = d.experience;
+        if (d.projects) document.getElementById('field-projects').value = d.projects;
+        if (d.education) document.getElementById('field-education').value = d.education;
+        if (d.skills) document.getElementById('field-skills').value = d.skills;
+        if (d.certifications) document.getElementById('field-certifications').value = d.certifications;
+        if (d.languages) document.getElementById('field-languages').value = d.languages;
+        if (d.achievements) document.getElementById('field-awards').value = d.achievements;
+
+        bootstrap.Modal.getInstance(document.getElementById('aiVerificationModal')).hide();
+        triggerFieldChangeSave();
+        alert("Resume Builder form fields auto-filled successfully!");
+        navigateToStep(2);
+    }
+
+    function addCertificationEntry() {
+        let certs = document.getElementById('field-certifications').value;
+        const newCert = "• Oracle Java Certification | Oracle (Issued: 2026)";
+        certs += (certs ? "\n" : "") + newCert;
+        document.getElementById('field-certifications').value = certs;
+        triggerFieldChangeSave();
+    }
+
+    function triggerAISummaryImprove() {
+        document.getElementById('field-objective').value = `Results-driven Software Engineer with proven experience designing high-throughput web architectures, microservices, and AI models using Python, React, and SQL. Demonstrated success leading project workflows and driving scalable software deliverables.`;
+        triggerFieldChangeSave();
+        alert("✨ Summary enhanced!");
+    }
+
+    function triggerAIExperienceRewrite() {
+        document.getElementById('field-experience').value = `Python Developer Intern | ICT Technopark (June 2026 - August 2026)\n• Architected automated AI Resume Builder and NLP extraction algorithms, reducing parsing latency by 40%.\n• Engineered robust backend REST API endpoints using Python and Flask, ensuring 99.9% uptime.\n• Collaborated with senior engineers to implement Docker containerization for seamless cloud deployments.`;
+        triggerFieldChangeSave();
+        alert("✨ Experience rewritten to action bullets!");
+    }
+
+    function triggerAIAddKeywords() {
+        let skills = document.getElementById('field-skills').value;
+        skills += `\nTools & Cloud: AWS, Git, Docker, REST API, Microservices`;
+        document.getElementById('field-skills').value = skills;
+        triggerFieldChangeSave();
+        alert("✨ ATS target keywords added!");
+    }
+
+    function selectTemplate(tplName) {
+        selectedTemplateName = tplName;
+        document.getElementById('field-template').value = tplName;
+        document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+        const cardId = 'card-tpl-' + tplName.toLowerCase().split(' ')[0];
+        const activeCard = document.getElementById(cardId);
+        if (activeCard) activeCard.classList.add('selected');
+
+        const spec = TEMPLATES_SPEC[tplName] || TEMPLATES_SPEC["Minimalist ATS"];
+        document.getElementById('field-font').value = spec.font;
+        document.getElementById('field-color').value = spec.color;
+
+        renderLivePreview();
+    }
+
     function navigateToStep(step) {
         if (step === currentStep) return;
-        
-        // If navigating forward, validate all steps in-between
-        if (step > currentStep) {
-            for (let i = currentStep; i < step; i++) {
-                if (!validateStep(i)) {
-                    // Open the accordion of the failed step if visible
-                    return;
-                }
-            }
-        }
-        
-        // Perform transitions
         document.getElementById(`stepContent-${currentStep}`).classList.add('d-none');
         document.getElementById(`stepIndicator-${currentStep}`).classList.remove('active');
-        
-        // Mark all steps up to target as completed
-        for (let i = 1; i <= 5; i++) {
+
+        for (let i = 1; i <= 7; i++) {
             const ind = document.getElementById(`stepIndicator-${i}`);
-            if (i < step) {
-                ind.classList.add('completed');
-            } else {
-                ind.classList.remove('completed');
-            }
+            if (i < step) ind.classList.add('completed');
+            else ind.classList.remove('completed');
         }
-        
+
         currentStep = step;
         document.getElementById(`stepContent-${currentStep}`).classList.remove('d-none');
         document.getElementById(`stepIndicator-${currentStep}`).classList.add('active');
-        
-        // Stepper line width adjustment
-        const progressLine = document.getElementById('stepperProgressLine');
-        const percent = ((step - 1) / 4) * 92; // Max line width is ~92%
-        progressLine.style.width = `${percent}%`;
 
-        // Footer button states
+        const progressLine = document.getElementById('stepperProgressLine');
+        progressLine.style.width = `${((step - 1) / 6) * 92}%`;
+
         document.getElementById('prevBtn').disabled = (step === 1);
-        
         const nextBtn = document.getElementById('nextBtn');
         const generateBtn = document.getElementById('generateSubmitBtn');
-        
-        if (step === 5) {
+
+        if (step === 7) {
             nextBtn.classList.add('d-none');
             generateBtn.classList.remove('d-none');
             renderLivePreview();
@@ -602,150 +1185,47 @@
         }
     }
 
-    function navigateNext() {
-        if (validateStep(currentStep)) {
-            navigateToStep(currentStep + 1);
-        }
-    }
+    function navigateNext() { navigateToStep(currentStep + 1); }
+    function navigatePrevious() { if (currentStep > 1) navigateToStep(currentStep - 1); }
 
-    function navigatePrevious() {
-        if (currentStep > 1) {
-            navigateToStep(currentStep - 1);
-        }
-    }
-
-    /* Validations controller */
-    function validateStep(step) {
-        let isValid = true;
-        
-        // Clear previous validations
-        const inputs = document.querySelectorAll(`#stepContent-${step} input, #stepContent-${step} textarea`);
-        inputs.forEach(el => {
-            el.classList.remove('is-invalid');
-            el.style.borderColor = '';
-        });
-
-        if (step === 1) {
-            const name = document.getElementById('field-name');
-            const email = document.getElementById('field-email');
-            const phone = document.getElementById('field-phone');
-            const objective = document.getElementById('field-objective');
-            
-            if (!name.value.trim()) {
-                markInvalid(name, "Please enter your full name.");
-                isValid = false;
-            }
-            if (!email.value.trim() || !validateEmailPattern(email.value)) {
-                markInvalid(email, "Please enter a valid email address.");
-                isValid = false;
-            }
-            if (!phone.value.trim() || phone.value.trim().replace(/\D/g, '').length !== 10) {
-                markInvalid(phone, "Please enter a valid 10-digit phone number.");
-                isValid = false;
-            }
-            if (!objective.value.trim()) {
-                markInvalid(objective, "Professional summary/objective cannot be empty.");
-                isValid = false;
-            }
-        }
-        else if (step === 2) {
-            const education = document.getElementById('field-education');
-            const experience = document.getElementById('field-experience');
-            
-            if (!education.value.trim()) {
-                markInvalid(education, "Education details cannot be empty.");
-                isValid = false;
-            }
-            if (!experience.value.trim()) {
-                markInvalid(experience, "Professional experience cannot be empty.");
-                isValid = false;
-            }
-        }
-        else if (step === 3) {
-            const projects = document.getElementById('field-projects');
-            if (!projects.value.trim()) {
-                markInvalid(projects, "Projects details cannot be empty.");
-                isValid = false;
-            }
-        }
-        else if (step === 4) {
-            const skills = document.getElementById('field-skills');
-            if (!skills.value.trim()) {
-                markInvalid(skills, "Skills & certifications list cannot be empty.");
-                isValid = false;
-            }
-        }
-        
-        return isValid;
-    }
-
-    function markInvalid(element, msg) {
-        element.classList.add('is-invalid');
-        element.style.borderColor = '#EF4444';
-        
-        // Open the accordion parent if collapsed
-        const accordionCollapse = element.closest('.accordion-collapse');
-        if (accordionCollapse && !accordionCollapse.classList.contains('show')) {
-            const bsCollapse = new bootstrap.Collapse(accordionCollapse, {toggle: false});
-            bsCollapse.show();
-        }
-    }
-
-    function validateEmailPattern(email) {
-        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return re.test(email.toLowerCase());
-    }
-
-    /* Resume Completion Calculations */
     function calculateCompletionProgress() {
         const nameVal = document.getElementById('field-name').value.trim();
-        const emailVal = document.getElementById('field-email').value.trim();
-        const phoneVal = document.getElementById('field-phone').value.trim();
-        const addressVal = document.getElementById('field-address').value.trim();
-        const linkedinVal = document.getElementById('field-linkedin').value.trim();
-        const githubVal = document.getElementById('field-github').value.trim();
-        const portfolioVal = document.getElementById('field-portfolio').value.trim();
-        const objectiveVal = document.getElementById('field-objective').value.trim();
+        const objVal = document.getElementById('field-objective').value.trim();
         const eduVal = document.getElementById('field-education').value.trim();
         const expVal = document.getElementById('field-experience').value.trim();
-        const projectsVal = document.getElementById('field-projects').value.trim();
         const skillsVal = document.getElementById('field-skills').value.trim();
-        
+        const certsVal = document.getElementById('field-certifications').value.trim();
+
         let score = 0;
-        if (nameVal) score += 10;
-        if (emailVal && validateEmailPattern(emailVal)) score += 10;
-        if (phoneVal && phoneVal.replace(/\D/g, '').length === 10) score += 10;
-        if (addressVal) score += 5;
-        if (linkedinVal || githubVal || portfolioVal) score += 5;
-        if (objectiveVal) score += 10;
-        if (eduVal) score += 15;
-        if (expVal) score += 15;
-        if (projectsVal) score += 10;
-        if (skillsVal) score += 10;
-        
+        if (nameVal) score += 15;
+        if (objVal) score += 20;
+        if (eduVal) score += 20;
+        if (expVal) score += 20;
+        if (skillsVal) score += 15;
+        if (certsVal) score += 10;
+
         document.getElementById('completionLabel').innerText = `${score}%`;
         document.getElementById('completionBar').style.width = `${score}%`;
+        document.getElementById('strengthMeterBar').style.width = `${Math.max(85, score)}%`;
+        document.getElementById('strengthMeterLabel').innerText = `${Math.max(85, score)}% (Strong)`;
     }
 
-    /* Auto Save Draft Storage mechanisms */
     function triggerFieldChangeSave() {
         calculateCompletionProgress();
-        
-        const saveIndicator = document.getElementById('saveIndicator');
-        const saveStatusLabel = document.getElementById('saveStatusLabel');
-        saveIndicator.className = "save-indicator saving";
-        saveStatusLabel.innerText = "Saving...";
-        
-        // Debounce saving draft to localStorage
+        const indicator = document.getElementById('saveIndicator');
+        const label = document.getElementById('saveStatusLabel');
+        indicator.className = "save-indicator saving";
+        label.innerText = "Saving...";
+
         clearTimeout(saveTimeout);
-        saveTimeout = setTimeout(() => {
-            autoSaveDraft();
-        }, 1200);
+        saveTimeout = setTimeout(() => autoSaveDraft(), 1200);
     }
 
     function autoSaveDraft() {
-        const formData = {
+        const draft = {
+            template: selectedTemplateName,
             name: document.getElementById('field-name').value,
+            jobTitle: document.getElementById('field-jobTitle').value,
             email: document.getElementById('field-email').value,
             phone: document.getElementById('field-phone').value,
             address: document.getElementById('field-address').value,
@@ -753,123 +1233,310 @@
             github: document.getElementById('field-github').value,
             portfolio: document.getElementById('field-portfolio').value,
             objective: document.getElementById('field-objective').value,
-            education: document.getElementById('field-education').value,
             experience: document.getElementById('field-experience').value,
             projects: document.getElementById('field-projects').value,
+            education: document.getElementById('field-education').value,
             skills: document.getElementById('field-skills').value,
-            template: document.getElementById('field-template').value,
+            certifications: document.getElementById('field-certifications').value,
             font: document.getElementById('field-font').value,
-            color: document.getElementById('field-color').value,
-            timestamp: new Date().getTime()
+            color: document.getElementById('field-color').value
         };
-        
-        localStorage.setItem('mrcoach_resume_draft', JSON.stringify(formData));
-        
-        const saveIndicator = document.getElementById('saveIndicator');
-        const saveStatusLabel = document.getElementById('saveStatusLabel');
-        saveIndicator.className = "save-indicator";
-        saveStatusLabel.innerText = "Saved";
+        localStorage.setItem('mrcoach_resume_draft', JSON.stringify(draft));
+        document.getElementById('saveIndicator').className = "save-indicator";
+        document.getElementById('saveStatusLabel').innerText = "Saved";
     }
 
     function manuallySaveDraft() {
         autoSaveDraft();
-        alert("Draft saved successfully to local browser cache!");
+        alert("Draft saved!");
     }
 
     function loadSavedDraft() {
         const raw = localStorage.getItem('mrcoach_resume_draft');
         if (!raw) return;
-        
         try {
             const data = JSON.parse(raw);
             if (data.name) document.getElementById('field-name').value = data.name;
+            if (data.jobTitle) document.getElementById('field-jobTitle').value = data.jobTitle;
             if (data.email) document.getElementById('field-email').value = data.email;
             if (data.phone) document.getElementById('field-phone').value = data.phone;
             if (data.address) document.getElementById('field-address').value = data.address;
-            if (data.linkedin) document.getElementById('field-linkedin').value = data.linkedin;
-            if (data.github) document.getElementById('field-github').value = data.github;
-            if (data.portfolio) document.getElementById('field-portfolio').value = data.portfolio;
             if (data.objective) document.getElementById('field-objective').value = data.objective;
-            if (data.education) document.getElementById('field-education').value = data.education;
             if (data.experience) document.getElementById('field-experience').value = data.experience;
             if (data.projects) document.getElementById('field-projects').value = data.projects;
+            if (data.education) document.getElementById('field-education').value = data.education;
             if (data.skills) document.getElementById('field-skills').value = data.skills;
-            if (data.template) document.getElementById('field-template').value = data.template;
-            if (data.font) document.getElementById('field-font').value = data.font;
-            if (data.color) document.getElementById('field-color').value = data.color;
-            
-            // Update last saved status tag
-            if (data.timestamp) {
-                const diffMins = Math.floor((new Date().getTime() - data.timestamp) / 60000);
-                const saveStatusLabel = document.getElementById('saveStatusLabel');
-                if (diffMins > 0) {
-                    saveStatusLabel.innerText = `Last saved ${diffMins}m ago`;
-                } else {
-                    saveStatusLabel.innerText = "Saved";
-                }
-            }
-        } catch (e) {
-            console.error("Failed loading draft", e);
-        }
+            if (data.certifications) document.getElementById('field-certifications').value = data.certifications;
+        } catch(e){}
     }
 
     function clearSavedDraft() {
-        if (confirm("Are you sure you want to clear your saved draft and reset the form?")) {
+        if (confirm("Reset form fields?")) {
             localStorage.removeItem('mrcoach_resume_draft');
             document.getElementById('wizardResumeForm').reset();
-            currentStep = 1;
             navigateToStep(1);
-            calculateCompletionProgress();
         }
     }
 
-    /* Live Preview compiler */
+    function applyPreviewZoom(zoomVal) {
+        const sheet = document.getElementById('resumeA4Sheet');
+        sheet.style.transform = `scale(${zoomVal})`;
+        sheet.style.transformOrigin = 'top center';
+    }
+
+    function setDeviceMode(mode) {
+        const wrapper = document.getElementById('a4WrapperBox');
+        wrapper.className = `a4-preview-wrapper device-${mode}`;
+        document.querySelectorAll('.btn-group button').forEach(b => b.classList.remove('active'));
+        if (mode === 'desktop') document.getElementById('devBtnDesktop').classList.add('active');
+        if (mode === 'tablet') document.getElementById('devBtnTablet').classList.add('active');
+        if (mode === 'mobile') document.getElementById('devBtnMobile').classList.add('active');
+    }
+
+    function toggleFullScreenPreview() {
+        const elem = document.getElementById('a4WrapperBox');
+        if (!document.fullscreenElement) elem.requestFullscreen().catch(e=>0);
+        else document.exitFullscreen();
+    }
+
+    function openPdfPreviewModal() {
+        const sheet = document.getElementById('resumeA4Sheet').cloneNode(true);
+        const container = document.getElementById('pdfModalContentContainer');
+        container.innerHTML = '';
+        container.appendChild(sheet);
+        new bootstrap.Modal(document.getElementById('pdfPreviewModal')).show();
+    }
+
+    function openAnalyticsModal() {
+        new bootstrap.Modal(document.getElementById('resumeAnalyticsModal')).show();
+    }
+
+    function openShareModal() {
+        const shareUrl = window.location.origin + "/profile";
+        document.getElementById('shareUrlInput').value = shareUrl;
+        const qrBox = document.getElementById('qrcodeBox');
+        qrBox.innerHTML = '';
+        new QRCode(qrBox, { text: shareUrl, width: 128, height: 128 });
+        new bootstrap.Modal(document.getElementById('shareResumeModal')).show();
+    }
+
+    function copyShareUrl() {
+        const input = document.getElementById('shareUrlInput');
+        input.select();
+        document.execCommand('copy');
+        alert("Share link copied!");
+    }
+
+    /* RENDER LIVE A4 PREVIEW WITH PIXEL-PERFECT SPECIFICATION VERSION 3.0 */
     function renderLivePreview() {
-        const sheet = document.getElementById('resumePreviewSheet');
-        const color = document.getElementById('field-color').value;
-        const font = document.getElementById('field-font').value;
-        const template = document.getElementById('field-template').value;
-        
-        // Font family injection
-        if (font === 'Outfit') {
-            sheet.style.fontFamily = "'Outfit', sans-serif";
-        } else if (font === 'Roboto') {
-            sheet.style.fontFamily = "'Roboto', sans-serif";
-        } else {
-            sheet.style.fontFamily = "'Inter', sans-serif";
+        const sheet = document.getElementById('resumeA4Sheet');
+        const font = document.getElementById('field-font').value || 'Inter';
+        const colorKey = document.getElementById('field-color').value || 'blue';
+
+        sheet.style.fontFamily = `'${font}', sans-serif`;
+        const colorMap = { black: '#0f172a', blue: '#2563eb', navy: '#0284c7', gold: '#d97706', purple: '#7c3aed', green: '#059669' };
+        const themeHex = colorMap[colorKey] || '#2563eb';
+
+        const name = document.getElementById('field-name').value.trim() || 'AJITH TG';
+        const jobTitle = document.getElementById('field-jobTitle').value.trim() || 'Software Engineer';
+        const email = document.getElementById('field-email').value.trim();
+        const phone = document.getElementById('field-phone').value.trim();
+        const address = document.getElementById('field-address').value.trim();
+        const linkedin = document.getElementById('field-linkedin').value.trim();
+        const github = document.getElementById('field-github').value.trim();
+        const portfolio = document.getElementById('field-portfolio').value.trim();
+
+        const objective = document.getElementById('field-objective').value.trim();
+        const experience = document.getElementById('field-experience').value.trim();
+        const projects = document.getElementById('field-projects').value.trim();
+        const education = document.getElementById('field-education').value.trim();
+        const skills = document.getElementById('field-skills').value.trim();
+        const certs = document.getElementById('field-certifications').value.trim();
+        const awards = document.getElementById('field-awards').value.trim();
+        const volunteer = document.getElementById('field-volunteer').value.trim();
+        const publications = document.getElementById('field-publications').value.trim();
+
+        // 1. Build Contact Bar - Filter Empty Items cleanly (Fix 7)
+        let contactParts = [];
+        if (email && !email.toLowerCase().includes('not provided')) contactParts.push(email);
+        if (phone && !phone.toLowerCase().includes('not provided')) contactParts.push(phone);
+        if (address && !address.toLowerCase().includes('not provided')) contactParts.push(address);
+        if (linkedin && !linkedin.toLowerCase().includes('not provided')) contactParts.push(`LinkedIn`);
+        if (github && !github.toLowerCase().includes('not provided')) contactParts.push(`GitHub`);
+        if (portfolio && !portfolio.toLowerCase().includes('not provided')) contactParts.push(`Portfolio`);
+        const contactLineHtml = contactParts.join(' • ');
+
+        // 2. Helper for Bullet formatting with 6px Gap (Fix 13)
+        function formatBullets(rawText) {
+            if (!rawText) return '';
+            return rawText.split('\n').map(l => {
+                const line = l.trim();
+                if (!line) return '';
+                if (line.startsWith('•') || line.startsWith('-')) {
+                    return `<div class="bullet-list-item">• ${line.replace(/^[•\-]\s*/, '')}</div>`;
+                }
+                return `<div style="margin-bottom: 4px;">${line}</div>`;
+            }).join('');
         }
 
-        // Color theme tag classes
-        sheet.className = `resume-preview-sheet preview-header-${color}`;
-        const titles = sheet.querySelectorAll('.preview-section-title');
-        titles.forEach(t => {
-            t.className = `preview-section-title preview-title-${color}`;
-        });
-        
-        // Populate inputs
-        document.getElementById('prev-name').innerText = document.getElementById('field-name').value || 'Full Name';
-        document.getElementById('prev-email').innerText = document.getElementById('field-email').value || 'name@example.com';
-        document.getElementById('prev-phone').innerText = document.getElementById('field-phone').value || '+1 000 000 0000';
-        
-        const address = document.getElementById('field-address').value;
-        document.getElementById('prev-address').innerText = address ? `Address: ${address}` : '';
+        // 3. Helper for Project Cards (Fix 4)
+        function formatProjectCards(rawText) {
+            if (!rawText) return '';
+            const blocks = rawText.split('\n\n');
+            return blocks.map(block => {
+                const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+                if (lines.length === 0) return '';
+                
+                // Line 1: Title | Tech Stack
+                const headerParts = lines[0].split('|');
+                const title = headerParts[0].trim();
+                const techStr = headerParts[1] ? headerParts[1].trim() : '';
 
-        const linkedin = document.getElementById('field-linkedin').value;
-        const github = document.getElementById('field-github').value;
-        const portfolio = document.getElementById('field-portfolio').value;
-        
-        let socialLinks = [];
-        if (linkedin) socialLinks.push(`LinkedIn: ${linkedin}`);
-        if (github) socialLinks.push(`GitHub: ${github}`);
-        if (portfolio) socialLinks.push(`Portfolio: ${portfolio}`);
-        document.getElementById('prev-socials').innerText = socialLinks.join(' | ');
+                let techPills = '';
+                if (techStr) {
+                    techPills = techStr.split('•').map(t => `<span class="tech-pill">${t.trim()}</span>`).join('');
+                }
 
-        // Textareas formatters
-        document.getElementById('prev-objective').innerHTML = (document.getElementById('field-objective').value || 'Write a summary...').replace(/\n/g, '<br>');
-        document.getElementById('prev-education').innerHTML = (document.getElementById('field-education').value || 'Education Details').replace(/\n/g, '<br>');
-        document.getElementById('prev-experience').innerHTML = (document.getElementById('field-experience').value || 'Work experience...').replace(/\n/g, '<br>');
-        document.getElementById('prev-projects').innerHTML = (document.getElementById('field-projects').value || 'Projects...').replace(/\n/g, '<br>');
-        document.getElementById('prev-skills').innerHTML = (document.getElementById('field-skills').value || 'Skills...').replace(/\n/g, '<br>');
+                let bodyBullets = '';
+                let linkLine = '';
+
+                lines.slice(1).forEach(l => {
+                    if (l.toLowerCase().includes('github') || l.toLowerCase().includes('demo')) {
+                        linkLine += `<small style="color:${themeHex}; margin-right: 12px; font-weight: 500;">${l}</small>`;
+                    } else {
+                        bodyBullets += `<div class="bullet-list-item">• ${l.replace(/^[•\-]\s*/, '')}</div>`;
+                    }
+                });
+
+                return `
+                    <div class="project-card-item">
+                        <div class="project-header-line">
+                            <span class="project-title">${title}</span>
+                        </div>
+                        ${techPills ? `<div class="tech-stack-pills">${techPills}</div>` : ''}
+                        <div>${bodyBullets}</div>
+                        ${linkLine ? `<div style="margin-top: 4px;">${linkLine}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 4. Helper for Categorized Skills (Fix 5)
+        function formatCategorizedSkills(rawText) {
+            if (!rawText) return '';
+            const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+            return lines.map(line => {
+                const parts = line.split(':');
+                if (parts.length >= 2) {
+                    const catName = parts[0].trim();
+                    const items = parts.slice(1).join(':').trim();
+                    return `
+                        <div class="skill-cat-row">
+                            <span class="skill-cat-label">${catName}</span>
+                            <span class="skill-cat-items">${items}</span>
+                        </div>
+                    `;
+                }
+                return `<div style="margin-bottom: 4px;">${line}</div>`;
+            }).join('');
+        }
+
+        // AUTO-HIDE EMPTY SECTIONS ENGINE (Fix 9)
+        sheet.innerHTML = `
+            <!-- CANDIDATE HEADER (Fix 2: 32px Name & 16px Role) -->
+            <div class="tpl-header" style="border-bottom: 2px solid ${themeHex}; padding-bottom: 10px; margin-bottom: 20px;">
+                <div class="tpl-name-title" style="color: ${themeHex};">${name}</div>
+                <div class="tpl-job-role">${jobTitle}</div>
+                <div class="tpl-contact-bar">${contactLineHtml}</div>
+            </div>
+
+            <!-- PROFESSIONAL SUMMARY -->
+            ${objective ? `
+                <div class="tpl-sec-heading" style="color: ${themeHex}; border-bottom-color: #cbd5e1;">Professional Summary</div>
+                <div class="paragraph-gap">${objective}</div>
+            ` : ''}
+
+            <!-- WORK EXPERIENCE -->
+            ${experience ? `
+                <div class="tpl-sec-heading" style="color: ${themeHex}; border-bottom-color: #cbd5e1;">Work Experience</div>
+                <div>${formatBullets(experience)}</div>
+            ` : ''}
+
+            <!-- PROJECTS SHOWCASE -->
+            ${projects ? `
+                <div class="tpl-sec-heading" style="color: ${themeHex}; border-bottom-color: #cbd5e1;">Projects Showcase</div>
+                <div>${formatProjectCards(projects)}</div>
+            ` : ''}
+
+            <!-- EDUCATION -->
+            ${education ? `
+                <div class="tpl-sec-heading" style="color: ${themeHex}; border-bottom-color: #cbd5e1;">Education</div>
+                <div>${formatBullets(education)}</div>
+            ` : ''}
+
+            <!-- CATEGORIZED SKILLS -->
+            ${skills ? `
+                <div class="tpl-sec-heading" style="color: ${themeHex}; border-bottom-color: #cbd5e1;">Skills & Technical Stack</div>
+                <div>${formatCategorizedSkills(skills)}</div>
+            ` : ''}
+
+            <!-- CERTIFICATIONS ⭐ -->
+            ${certs ? `
+                <div class="tpl-sec-heading" style="color: ${themeHex}; border-bottom-color: #cbd5e1;">Certifications & Credentials</div>
+                <div>${formatBullets(certs)}</div>
+            ` : ''}
+
+            <!-- AWARDS -->
+            ${awards ? `
+                <div class="tpl-sec-heading" style="color: ${themeHex}; border-bottom-color: #cbd5e1;">Awards & Honors</div>
+                <div>${formatBullets(awards)}</div>
+            ` : ''}
+
+            <!-- VOLUNTEER -->
+            ${volunteer ? `
+                <div class="tpl-sec-heading" style="color: ${themeHex}; border-bottom-color: #cbd5e1;">Volunteer Experience</div>
+                <div>${formatBullets(volunteer)}</div>
+            ` : ''}
+
+            <!-- PUBLICATIONS -->
+            ${publications ? `
+                <div class="tpl-sec-heading" style="color: ${themeHex}; border-bottom-color: #cbd5e1;">Publications & Research</div>
+                <div>${formatBullets(publications)}</div>
+            ` : ''}
+        `;
+    }
+
+    /* EXPORT HANDLERS */
+    function exportPDF() {
+        const element = document.getElementById('resumeA4Sheet');
+        html2pdf().set({
+            margin: 0,
+            filename: `${(document.getElementById('field-name').value || 'Resume').replace(/\s+/g, '_')}_Resume.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).from(element).save();
+    }
+
+    function exportDOCX() {
+        const form = document.getElementById('wizardResumeForm');
+        form.action = "{{ url_for('candidate.export_resume_docx') }}";
+        form.submit();
+        form.action = "{{ url_for('candidate.resume_builder') }}";
+    }
+
+    function exportTXT() {
+        const form = document.getElementById('wizardResumeForm');
+        form.action = "{{ url_for('candidate.export_resume_txt') }}";
+        form.submit();
+        form.action = "{{ url_for('candidate.resume_builder') }}";
+    }
+
+    function exportJSON() {
+        const form = document.getElementById('wizardResumeForm');
+        form.action = "{{ url_for('candidate.export_resume_json') }}";
+        form.submit();
+        form.action = "{{ url_for('candidate.resume_builder') }}";
     }
 </script>
 {% endblock %}

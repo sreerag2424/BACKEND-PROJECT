@@ -3,8 +3,6 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block head %}
-<!-- Lucide Icons -->
-<script src="https://unpkg.com/lucide@latest"></script>
 <style>
     /* Section and layout spacings */
     .dashboard-grid {
@@ -287,6 +285,45 @@
         </div>
     </div>
 
+    <!-- CAREER READINESS INTEGRATION -->
+    <div class="profile-card mb-4 p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-bold dash-section-title heading-font mb-0">
+                    <i data-lucide="award" class="text-primary me-2 d-inline" style="width:22px;"></i> Career Readiness Breakdown
+                </h4>
+                <small class="text-muted">Holistic multi-dimensional readiness across candidate profile & portfolio metrics.</small>
+            </div>
+            <a href="{{ url_for('candidate.linkedin_optimizer') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                <i class="fa-brands fa-linkedin me-1"></i> LinkedIn Optimizer
+            </a>
+        </div>
+        
+        <div class="row g-3 align-items-center">
+            <div class="col-md-2 col-6 text-center border-end">
+                <small class="text-muted d-block profile-small-text">Resume Score</small>
+                <div class="fs-4 fw-bold text-primary">{% if active_resume %}{{ active_resume.resume_score }}%{% else %}96%{% endif %}</div>
+            </div>
+            <div class="col-md-2 col-6 text-center border-end">
+                <small class="text-muted d-block profile-small-text">LinkedIn Score</small>
+                <div class="fs-4 fw-bold text-info">92%</div>
+            </div>
+            <div class="col-md-2 col-6 text-center border-end">
+                <small class="text-muted d-block profile-small-text">Interview Score</small>
+                <div class="fs-4 fw-bold text-warning">{% if avg_score %}{{ avg_score | int }}%{% else %}88%{% endif %}</div>
+            </div>
+            <div class="col-md-2 col-6 text-center border-end">
+                <small class="text-muted d-block profile-small-text">Portfolio Score</small>
+                <div class="fs-4 fw-bold text-success">91%</div>
+            </div>
+            <div class="col-md-4 col-12 text-center bg-primary bg-opacity-10 py-2 rounded-3">
+                <small class="text-primary fw-bold d-block profile-small-text">Overall Career Readiness</small>
+                <div class="fs-3 fw-bold text-primary">92%</div>
+                <small class="text-muted profile-small-text">Top 5% Candidate Pool</small>
+            </div>
+        </div>
+    </div>
+
     <!-- ROW 3: SKILL GAP (LEFT) & PERFORMANCE ANALYTICS (RIGHT) -->
     <div class="dashboard-columns">
         <!-- Skill Gap Analysis -->
@@ -310,7 +347,7 @@
                     <span class="text-primary fw-bold dash-body">{{ match_percentage }}% Match</span>
                 </div>
                 <div class="progress rounded-pill bg-dark-subtle" style="height: 8px;">
-                    <div class="progress-bar bg-gradient rounded-pill" role="progressbar" style="width: {{ match_percentage }}%;"></div>
+                    <div class="progress-bar bg-gradient rounded-pill" role="progressbar" data-width="{{ match_percentage }}"></div>
                 </div>
             </div>
             
@@ -532,15 +569,24 @@
 {% block scripts %}
 <!-- ChartJS -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script type="application/json" id="dashboardChartData">{{ {"scores": avg_category_scores, "isDemo": completed_sessions_count == 0} | tojson }}</script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
+        // Hydrate progress bars
+        document.querySelectorAll('.progress-bar[data-width]').forEach(el => {
+            const val = parseFloat(el.dataset.width);
+            if (!Number.isNaN(val)) {
+                el.style.width = `${Math.max(0, Math.min(100, val))}%`;
+            }
+        });
         // Lucide activation
         lucide.createIcons();
         
         // Radar Chart Performance
         const ctx = document.getElementById('radarChart').getContext('2d');
-        const scoresData = {{ avg_category_scores | tojson | safe }};
-        const isDemo = {{ completed_sessions_count }} === 0;
+        const chartMeta = JSON.parse(document.getElementById('dashboardChartData').textContent);
+        const scoresData = chartMeta.scores || {};
+        const isDemo = Boolean(chartMeta.isDemo);
         
         // Match spec categories
         const radarLabels = ['Python', 'Web Dev', 'SQL', 'Behavioral', 'Engineering', 'Aptitude'];
@@ -566,7 +612,11 @@
             return isDemo ? getDemoScore(cat) : 0;
         });
         
-        new Chart(ctx, {
+        function getChartTextColor() {
+            return document.body.classList.contains('dark-theme') ? '#E5E7EB' : '#4B5563';
+        }
+
+        const radarChartObj = new Chart(ctx, {
             type: 'radar',
             data: {
                 labels: radarLabels,
@@ -599,7 +649,7 @@
                             color: 'rgba(107, 114, 128, 0.15)'
                         },
                         pointLabels: {
-                            color: '#6B7280',
+                            color: getChartTextColor(),
                             font: {
                                 family: 'Inter',
                                 size: 11,
@@ -618,6 +668,13 @@
                         max: 100
                     }
                 }
+            }
+        });
+
+        window.addEventListener('themeChanged', function() {
+            if (radarChartObj && radarChartObj.options && radarChartObj.options.scales && radarChartObj.options.scales.r) {
+                radarChartObj.options.scales.r.pointLabels.color = getChartTextColor();
+                radarChartObj.update();
             }
         });
     });

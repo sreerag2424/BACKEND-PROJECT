@@ -14,20 +14,41 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- FontAwesome Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'dark-theme';
+            const htmlEl = document.documentElement;
+            if (savedTheme === 'light-theme') {
+                htmlEl.setAttribute('data-bs-theme', 'light');
+            } else {
+                htmlEl.setAttribute('data-bs-theme', 'dark');
+            }
+        })();
+    </script>
     <style>
         :root {
             --primary: #2563EB;
             --primary-hover: #1D4ED8;
-            --bg-main: #F8FAFC;
-            --bg-card: #FFFFFF;
-            --border-color: #E5E7EB;
-            --text-main: #1F2937;
-            --text-muted: #6B7280;
+            --bg-main: #0a0e1a;
+            --bg-card: #121829;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
             --success: #22C55E;
             --warning: #F59E0B;
             --danger: #EF4444;
             --font-main: 'Inter', sans-serif;
             --font-headings: 'Outfit', sans-serif;
+        }
+
+        body.light-theme {
+            --bg-main: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --border-color: #E5E7EB;
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
         }
 
         body {
@@ -90,7 +111,7 @@
 
         .nav-link-item:hover, .nav-link-item.active {
             color: var(--primary);
-            background-color: #EFF6FF;
+            background-color: rgba(37, 99, 235, 0.15);
         }
 
         /* Dropdowns & User Menu */
@@ -98,7 +119,7 @@
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 12px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -4px rgba(0, 0, 0, 0.2);
             padding: 0.5rem;
             margin-top: 0.5rem;
         }
@@ -116,7 +137,7 @@
         }
 
         .dropdown-item-custom:hover {
-            background-color: var(--bg-main);
+            background-color: rgba(255, 255, 255, 0.08);
             color: var(--primary);
         }
 
@@ -129,7 +150,7 @@
         .avatar-circle {
             width: 36px;
             height: 36px;
-            background-color: #DBEAFE;
+            background-color: rgba(37, 99, 235, 0.15);
             color: var(--primary);
             border-radius: 50%;
             display: flex;
@@ -153,7 +174,7 @@
 
         .notification-btn:hover {
             color: var(--text-main);
-            background-color: var(--bg-main);
+            background-color: rgba(255, 255, 255, 0.08);
         }
 
         .notification-badge {
@@ -172,13 +193,13 @@
             border: 1px solid var(--border-color);
             border-radius: 16px;
             padding: 24px;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.2);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
         .stat-card-custom:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
         }
 
         .stat-card-header {
@@ -226,7 +247,7 @@
             border: 1px solid var(--border-color);
             border-radius: 16px;
             padding: 24px;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.2);
             margin-bottom: 24px;
         }
 
@@ -268,38 +289,38 @@
         }
 
         .badge-admin {
-            background-color: #FEE2E2;
+            background-color: rgba(239, 68, 68, 0.15);
             color: #EF4444;
         }
 
         .badge-candidate {
-            background-color: #DBEAFE;
-            color: #2563EB;
+            background-color: rgba(37, 99, 235, 0.15);
+            color: #60A5FA;
         }
 
         .badge-moderator {
-            background-color: #F3E8FF;
-            color: #A855F7;
+            background-color: rgba(168, 85, 247, 0.15);
+            color: #C084FC;
         }
 
         .badge-mentor {
-            background-color: #D1FAE5;
-            color: #10B981;
+            background-color: rgba(16, 185, 129, 0.15);
+            color: #34D399;
         }
 
         .badge-active {
-            background-color: #DCFCE7;
-            color: #15803D;
+            background-color: rgba(34, 197, 94, 0.15);
+            color: #4ADE80;
         }
 
         .badge-pending {
-            background-color: #FEF3C7;
-            color: #D97706;
+            background-color: rgba(245, 158, 11, 0.15);
+            color: #FBBF24;
         }
 
         .badge-suspended {
-            background-color: #FEE2E2;
-            color: #B91C1C;
+            background-color: rgba(239, 68, 68, 0.15);
+            color: #F87171;
         }
 
         /* Form Inputs */
@@ -309,7 +330,7 @@
             padding: 0.5rem 0.75rem;
             font-size: 0.9rem;
             color: var(--text-main);
-            background-color: #FFFFFF;
+            background-color: var(--bg-card);
             transition: border-color 0.2s, box-shadow 0.2s;
         }
 
@@ -330,7 +351,7 @@
         }
     </style>
 </head>
-<body>
+<body class="dark-theme">
     <!-- Top Navbar -->
     <nav class="admin-navbar" aria-label="Admin Navigation">
         <div class="container-fluid d-flex justify-content-between align-items-center">
@@ -362,8 +383,13 @@
                 </div>
             </div>
 
-            <!-- Right section (Notifications, Profile) -->
+            <!-- Right section (Notifications, Theme Toggle, Profile) -->
             <div class="d-flex align-items-center gap-3">
+                <!-- Theme Toggle Switch -->
+                <button class="btn-theme-toggle-custom" id="themeToggleBtn" title="Toggle Light/Dark Theme" aria-label="Toggle light and dark theme">
+                    <i class="fa-solid fa-moon text-warning fs-5" id="themeIcon"></i>
+                </button>
+
                 <!-- Notifications Dropdown -->
                 <div class="dropdown">
                     <button class="notification-btn" id="notifDropdown" data-bs-toggle="dropdown" aria-expanded="false">
@@ -377,21 +403,21 @@
                         </h6>
                         <div class="d-flex flex-column gap-2" id="notificationList">
                             <div class="d-flex gap-2 p-2 rounded hover-bg-light" style="cursor: pointer;">
-                                <div class="bg-blue-100 text-blue-600 rounded-circle p-1 d-flex align-items-center justify-content-center" style="width:28px; height:28px; background-color:#EFF6FF;">
+                                <div class="bg-blue-100 text-blue-600 rounded-circle p-1 d-flex align-items-center justify-content-center" style="width:28px; height:28px; background-color:rgba(37,99,235,0.15);">
                                     <i data-lucide="user-plus" style="width:14px; height:14px; color:#2563EB;"></i>
                                 </div>
                                 <div>
                                     <div class="fs-8 fw-semibold" style="font-size:0.8rem; font-weight:600;">New Candidate Registered</div>
-                                    <div class="fs-9 text-muted" style="font-size:0.75rem; color:#6B7280;">Sreerag joined the platform.</div>
+                                    <div class="fs-9 text-muted" style="font-size:0.75rem;">Sreerag joined the platform.</div>
                                 </div>
                             </div>
                             <div class="d-flex gap-2 p-2 rounded hover-bg-light" style="cursor: pointer;">
-                                <div class="bg-green-100 text-green-600 rounded-circle p-1 d-flex align-items-center justify-content-center" style="width:28px; height:28px; background-color:#ECFDF5;">
+                                <div class="bg-green-100 text-green-600 rounded-circle p-1 d-flex align-items-center justify-content-center" style="width:28px; height:28px; background-color:rgba(16,185,129,0.15);">
                                     <i data-lucide="plus-circle" style="width:14px; height:14px; color:#10B981;"></i>
                                 </div>
                                 <div>
                                     <div class="fs-8 fw-semibold" style="font-size:0.8rem; font-weight:600;">Question Added</div>
-                                    <div class="fs-9 text-muted" style="font-size:0.75rem; color:#6B7280;">Python question bank updated.</div>
+                                    <div class="fs-9 text-muted" style="font-size:0.75rem;">Python question bank updated.</div>
                                 </div>
                             </div>
                         </div>
@@ -406,20 +432,16 @@
                     <div class="dropdown-menu dropdown-menu-end dropdown-menu-custom" aria-labelledby="profileDropdown" style="width: 200px;">
                         <div class="px-3 py-2">
                             <div class="fw-bold text-truncate" style="font-weight:600;">{{ current_user.username }}</div>
-                            <div class="fs-9 text-muted text-truncate" style="font-size:0.75rem; color:#6B7280;">{{ current_user.email }}</div>
+                            <div class="fs-9 text-muted text-truncate" style="font-size:0.75rem;">{{ current_user.email }}</div>
                         </div>
                         <div class="dropdown-divider-custom"></div>
                         <a href="{{ url_for('candidate.profile') }}" class="dropdown-item-custom">
                             <i data-lucide="user" style="width:16px; height:16px;"></i>
                             <span>My Profile</span>
                         </a>
-                        <a href="{{ url_for('candidate.profile') }}#account-settings" class="dropdown-item-custom">
+                        <a href="{{ url_for('settings.settings_page') }}" class="dropdown-item-custom">
                             <i data-lucide="settings" style="width:16px; height:16px;"></i>
                             <span>Settings</span>
-                        </a>
-                        <a href="{{ url_for('candidate.profile') }}#changePasswordCollapse" class="dropdown-item-custom">
-                            <i data-lucide="lock" style="width:16px; height:16px;"></i>
-                            <span>Change Password</span>
                         </a>
                         <div class="dropdown-divider-custom"></div>
                         <a href="{{ url_for('auth.logout') }}" class="dropdown-item-custom text-danger">
@@ -462,6 +484,7 @@
 
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script>
         // Initialize Lucide Icons
         lucide.createIcons();

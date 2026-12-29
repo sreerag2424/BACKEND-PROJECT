@@ -26,8 +26,9 @@ def admin_dashboard():
     
     # Calculate average score of all completed sessions
     avg_score = 0.0
-    if completed_sessions:
-        avg_score = round(sum([s.score for s in completed_sessions if s.score is not None]) / len(completed_sessions), 1)
+    scored_scores = [s.score for s in completed_sessions if s.score is not None]
+    if scored_scores:
+        avg_score = round(sum(scored_scores) / len(scored_scores), 1)
         
     # Get audit logs
     audit_logs = AdminLog.query.order_by(AdminLog.timestamp.desc()).limit(20).all()
@@ -162,7 +163,15 @@ def users_bulk_action():
         return redirect(url_for('admin.admin_dashboard'))
         
     # Exclude current logged in user from any actions
-    user_ids = [uid for uid in user_ids if int(uid) != current_user.id]
+    clean_ids = []
+    for uid in user_ids:
+        try:
+            uid_int = int(uid)
+            if uid_int != current_user.id:
+                clean_ids.append(uid_int)
+        except (TypeError, ValueError):
+            continue
+    user_ids = clean_ids
     
     if not user_ids:
         flash('Cannot perform actions on logged-in administrator.', 'warning')
@@ -291,12 +300,22 @@ def manage_questions():
 @admin_bp.route('/questions/edit/<int:question_id>', methods=['POST'])
 def edit_question(question_id):
     question = InterviewQuestion.query.get_or_404(question_id)
+
+    text = (request.form.get('text') or '').strip()
+    category = (request.form.get('category') or '').strip()
+    difficulty = (request.form.get('difficulty') or 'Medium').strip()
+    model_answer = (request.form.get('model_answer') or '').strip()
+    keywords = (request.form.get('keywords') or '').strip()
+
+    if not text or not category or not model_answer:
+        flash('Text, Category, and Model Answer are required.', 'danger')
+        return redirect(url_for('admin.manage_questions'))
     
-    question.text = request.form.get('text')
-    question.category = request.form.get('category')
-    question.difficulty = request.form.get('difficulty')
-    question.model_answer = request.form.get('model_answer')
-    question.keywords = request.form.get('keywords')
+    question.text = text
+    question.category = category
+    question.difficulty = difficulty
+    question.model_answer = model_answer
+    question.keywords = keywords
     
     # Log action
     log = AdminLog(

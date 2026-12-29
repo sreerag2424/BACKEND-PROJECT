@@ -1,0 +1,645 @@
+{% extends "base.html" %}
+
+{% block title %}LinkedIn Optimizer - Mr.Coach Career System{% endblock %}
+
+{% block head %}
+<style>
+    .linkedin-container {
+        max-width: 1140px;
+    }
+    .linkedin-hero-card {
+        background: linear-gradient(135deg, #0a66c2 0%, #004182 100%);
+        color: #ffffff;
+        border-radius: 18px;
+        padding: 36px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 14px 30px rgba(10, 102, 194, 0.25);
+    }
+    .linkedin-hero-card::after {
+        content: '';
+        position: absolute;
+        top: -30%;
+        right: -10%;
+        width: 300px;
+        height: 300px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+    .linkedin-hero-subtitle {
+        max-width: 600px;
+    }
+    .linkedin-url-wrapper {
+        min-width: 280px;
+    }
+    .linkedin-url-input {
+        padding-left: 44px !important;
+        padding-right: 18px !important;
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        border: none !important;
+    }
+    .linkedin-url-input::placeholder {
+        color: #64748b !important;
+    }
+    .linkedin-url-icon {
+        color: #64748b;
+        pointer-events: none;
+        z-index: 5;
+    }
+    .score-banner-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+        transition: transform 0.2s ease;
+    }
+    body.dark-theme .score-banner-card {
+        background: var(--bg-glass);
+        border-color: var(--border-glass);
+    }
+    .score-number-lg {
+        font-size: 38px;
+        font-weight: 800;
+        color: #0a66c2;
+    }
+    .module-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 20px;
+        transition: all 0.2s ease;
+    }
+    body.dark-theme .module-card {
+        background: var(--bg-glass);
+        border-color: var(--border-glass);
+    }
+    .missing-skill-pill {
+        display: inline-block;
+        background: rgba(239, 68, 68, 0.1);
+        color: #dc2626;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        font-weight: 600;
+        font-size: 12px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        margin: 3px;
+    }
+    .action-btn-pill {
+        border-radius: 25px;
+        font-weight: 600;
+        font-size: 13px;
+        padding: 8px 18px;
+    }
+    .visibility-check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    }
+    body.dark-theme .visibility-check-item {
+        border-bottom-color: var(--border-glass);
+    }
+    .progress-thin {
+        height: 8px;
+    }
+    .progress-xthin {
+        height: 6px;
+    }
+    .dynamic-progress {
+        width: 0;
+        transition: width 0.5s ease;
+    }
+    .icon-sm {
+        width: 14px;
+        height: 14px;
+    }
+    .icon-md {
+        width: 18px;
+        height: 18px;
+    }
+    .icon-lg {
+        width: 20px;
+        height: 20px;
+    }
+    .icon-hero {
+        width: 80px;
+        height: 80px;
+    }
+    .highlight-pulse {
+        box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.35);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 linkedin-container">
+
+    <!-- INLINE STATUS BANNER -->
+    <div id="optimizerAlert" class="alert d-none alert-dismissible fade show rounded-4 mb-3" role="alert">
+        <span id="optimizerAlertText"></span>
+        <button type="button" class="btn-close" aria-label="Close" onclick="hideOptimizerAlert()"></button>
+    </div>
+
+    <!-- HERO SECTION -->
+    <div class="linkedin-hero-card mb-4">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <div class="d-inline-flex align-items-center gap-2 bg-white bg-opacity-25 px-3 py-1 rounded-pill mb-3">
+                    <i class="fa-brands fa-linkedin text-white"></i>
+                    <span class="small fw-semibold text-white">AI LinkedIn Profile Optimizer</span>
+                </div>
+                <h1 class="fw-bold display-6 mb-2 heading-font">LinkedIn Optimizer</h1>
+                <p class="fs-6 opacity-90 mb-4 linkedin-hero-subtitle">
+                    Boost your LinkedIn profile visibility, improve recruiter discoverability, and increase interview opportunities with AI-driven audits.
+                </p>
+
+                <!-- URL INPUT FORM -->
+                <form method="POST" action="{{ url_for('candidate.linkedin_optimizer') }}" class="d-flex gap-2 flex-wrap" id="analyzeProfileForm">
+                    <div class="flex-grow-1 position-relative linkedin-url-wrapper">
+                        <span class="position-absolute top-50 start-0 translate-middle-y ps-3 linkedin-url-icon">
+                            <i data-lucide="link" class="icon-md"></i>
+                        </span>
+                        <input type="url" name="linkedin_url" id="linkedinUrlInput" class="form-control form-control-lg rounded-pill shadow-sm linkedin-url-input" placeholder="https://linkedin.com/in/username" value="{{ analysis.linkedin_url }}" required>
+                    </div>
+                    <button type="submit" class="btn btn-warning btn-lg rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center gap-2">
+                        <i data-lucide="sparkles" class="icon-md"></i> Analyze Profile
+                    </button>
+                </form>
+            </div>
+            <div class="col-lg-4 d-none d-lg-block text-center position-relative">
+                <div class="bg-white bg-opacity-10 p-4 rounded-circle d-inline-block border border-white border-opacity-25">
+                    <i data-lucide="user-check" class="text-white icon-hero"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN METRICS OVERVIEW ROW -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Overall LinkedIn Score -->
+        <div class="col-md-3">
+            <div class="score-banner-card text-center h-100 d-flex flex-column justify-content-center">
+                <span class="text-muted small fw-semibold mb-1">Overall LinkedIn Score</span>
+                <div id="overallScoreValue" class="score-number-lg heading-font mb-1">{{ analysis.overall_score }} / 100</div>
+                <div id="ratingStarsValue" class="text-warning mb-1 fs-5">{{ '★' * analysis.rating_stars }}{{ '☆' * (5 - analysis.rating_stars) }}</div>
+                <span id="statusTextBadge" class="badge bg-success-subtle text-success fw-bold rounded-pill mx-auto px-3 py-1">{{ analysis.status_text }}</span>
+            </div>
+        </div>
+
+        <!-- 2. Recruiter Visibility Score -->
+        <div class="col-md-3">
+            <div class="score-banner-card text-center h-100 d-flex flex-column justify-content-center">
+                <span class="text-muted small fw-semibold mb-1">Recruiter Visibility</span>
+                <div class="d-flex justify-content-center align-items-baseline gap-2 mb-2">
+                    <span id="visibilityScoreValue" class="fs-2 fw-bold text-danger">{{ analysis.recruiter_visibility }}%</span>
+                    <i data-lucide="arrow-right" class="text-muted icon-sm"></i>
+                    <span id="targetVisibilityValue" class="fs-2 fw-bold text-success">{{ analysis.target_visibility }}%</span>
+                </div>
+                <div class="progress rounded-pill bg-light mb-2 progress-thin">
+                    <div id="visibilityProgressBar" class="progress-bar bg-success rounded-pill dynamic-progress" data-width="{{ analysis.recruiter_visibility }}"></div>
+                </div>
+                <span class="small text-muted">Target: {{ analysis.target_visibility }}% High Search Impact</span>
+            </div>
+        </div>
+
+        <!-- 3. Profile Completeness -->
+        <div class="col-md-3">
+            <div class="score-banner-card text-center h-100 d-flex flex-column justify-content-center">
+                <span class="text-muted small fw-semibold mb-1">Profile Completeness</span>
+                <div id="completenessScoreValue" class="fs-2 fw-bold text-primary heading-font mb-1">{{ analysis.profile_completeness }}%</div>
+                <div class="progress rounded-pill bg-light mb-2 progress-thin">
+                    <div id="completenessProgressBar" class="progress-bar bg-primary rounded-pill dynamic-progress" data-width="{{ analysis.profile_completeness }}"></div>
+                </div>
+                <span class="small text-muted">All Core Sections Audited</span>
+            </div>
+        </div>
+
+        <!-- 4. Keyword Optimization -->
+        <div class="col-md-3">
+            <div class="score-banner-card text-center h-100 d-flex flex-column justify-content-center">
+                <span class="text-muted small fw-semibold mb-1">Keyword Optimization</span>
+                <div id="keywordScoreValue" class="fs-2 fw-bold text-info heading-font mb-1">{{ analysis.keyword_optimization }}%</div>
+                <div class="progress rounded-pill bg-light mb-2 progress-thin">
+                    <div id="keywordProgressBar" class="progress-bar bg-info rounded-pill dynamic-progress" data-width="{{ analysis.keyword_optimization }}"></div>
+                </div>
+                <span class="small text-muted">Recruiter Search Terms</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI ACTIONS TOOLBAR -->
+    <div class="card p-3 border-0 shadow-sm rounded-4 mb-4 bg-light">
+        <h6 class="fw-bold mb-3 text-main d-flex align-items-center gap-2">
+            <i data-lucide="zap" class="text-warning icon-md"></i> Instant AI Profile Action Shortcuts
+        </h6>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary action-btn-pill" onclick="triggerAIHeadline()"><i data-lucide="type" class="me-1 d-inline icon-sm"></i> Generate Headline</button>
+            <button type="button" class="btn btn-outline-primary action-btn-pill" onclick="triggerAIRewriteAbout()"><i data-lucide="file-text" class="me-1 d-inline icon-sm"></i> Rewrite About Section</button>
+            <button type="button" class="btn btn-outline-primary action-btn-pill" onclick="scrollToModule('skills-module')"><i data-lucide="cpu" class="me-1 d-inline icon-sm"></i> Optimize Skills</button>
+            <button type="button" class="btn btn-outline-primary action-btn-pill" onclick="scrollToModule('visibility-module')"><i data-lucide="search" class="me-1 d-inline icon-sm"></i> Increase Search Ranking</button>
+            <button type="button" class="btn btn-outline-primary action-btn-pill" onclick="triggerAIFeatured()"><i data-lucide="image" class="me-1 d-inline icon-sm"></i> Generate Featured Content</button>
+            <button type="button" class="btn btn-outline-secondary action-btn-pill" onclick="triggerAIMessage()"><i data-lucide="send" class="me-1 d-inline icon-sm"></i> Connection Message AI</button>
+        </div>
+
+        <!-- AI SHORTCUT OUTPUT PANEL -->
+        <div id="aiOutputPanel" class="mt-3 p-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 rounded-3 d-none">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong id="aiOutputTitle" class="text-primary small">AI Output</strong>
+                <button type="button" class="btn-close btn-sm" aria-label="Close" onclick="document.getElementById('aiOutputPanel').classList.add('d-none')"></button>
+            </div>
+            <div id="aiOutputBody" class="small text-main"></div>
+        </div>
+    </div>
+
+    <!-- DETAILED ANALYSIS MODULES -->
+    <div class="row g-4">
+
+        <!-- LEFT COLUMN: HEADLINE, ABOUT, SKILLS -->
+        <div class="col-lg-7">
+
+            <!-- MODULE 1: HEADLINE ANALYSIS -->
+            <div class="module-card" id="headline-module">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0 text-main"><i data-lucide="heading" class="text-primary me-2 d-inline icon-lg"></i> Professional Headline Analysis</h5>
+                    <span class="badge bg-primary-subtle text-primary fw-bold rounded-pill px-3 py-1">AI Optimized</span>
+                </div>
+
+                <div class="p-3 bg-light rounded-3 mb-3">
+                    <small class="text-muted d-block fw-semibold mb-1">Current Headline</small>
+                    <div id="currentHeadlineText" class="fw-semibold text-main fs-6">{{ analysis.current_headline }}</div>
+                </div>
+
+                <div id="suggestedHeadlineBox" class="p-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 rounded-3 mb-3">
+                    <small class="text-primary d-block fw-bold mb-1"><i data-lucide="sparkles" class="me-1 d-inline icon-sm"></i> AI Suggested Headline</small>
+                    <div id="suggestedHeadlineText" class="fw-bold text-main fs-6">{{ analysis.suggested_headline }}</div>
+                </div>
+
+                <button type="button" id="applyHeadlineBtn" class="btn btn-primary rounded-pill px-4 fw-bold" onclick="applyHeadlineSuggestion()">
+                    <i data-lucide="check-circle" class="me-1 d-inline icon-sm"></i> Apply Suggestion
+                </button>
+            </div>
+
+            <!-- MODULE 2: ABOUT SECTION REVIEW -->
+            <div class="module-card" id="about-module">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0 text-main"><i data-lucide="align-left" class="text-primary me-2 d-inline icon-lg"></i> About Section Review</h5>
+                    <div class="d-flex gap-2">
+                        <span id="currentAboutScoreBadge" class="badge bg-danger-subtle text-danger fw-bold rounded-pill">Current: {{ analysis.current_about_score }}%</span>
+                        <span class="badge bg-success-subtle text-success fw-bold rounded-pill">Target: {{ analysis.optimized_about_score }}%</span>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-light rounded-3 mb-3">
+                    <small class="text-muted d-block fw-semibold mb-1">Current Summary</small>
+                    <p id="currentAboutText" class="small text-secondary mb-0">{{ analysis.current_about }}</p>
+                </div>
+
+                <div id="optimizedAboutBox" class="p-3 bg-success bg-opacity-10 border border-success border-opacity-25 rounded-3 mb-3 d-none">
+                    <small id="suggestedAboutLabel" class="text-success d-block fw-bold mb-1"><i data-lucide="sparkles" class="me-1 d-inline icon-sm"></i> AI Generated Summary (Score: {{ analysis.optimized_about_score }}%)</small>
+                    <p id="suggestedAboutText" class="small text-main fw-medium mb-0">{{ analysis.suggested_about }}</p>
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="button" id="generateAboutBtn" class="btn btn-success rounded-pill px-4 fw-bold" onclick="generateNewAbout()">
+                        <i data-lucide="wand-2" class="me-1 d-inline icon-sm"></i> Generate New About
+                    </button>
+                    <button type="button" id="applyAboutBtn" class="btn btn-outline-success rounded-pill px-4 fw-bold d-none" onclick="applyAboutSuggestion()">
+                        Apply to Profile
+                    </button>
+                </div>
+            </div>
+
+            <!-- MODULE 3: SKILLS ANALYSIS -->
+            <div class="module-card" id="skills-module">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0 text-main"><i data-lucide="cpu" class="text-primary me-2 d-inline icon-lg"></i> Skills & Keyword Gap Analysis</h5>
+                    <span id="skillsStatusBadge" class="badge {% if analysis.missing_skills %}bg-danger-subtle text-danger{% else %}bg-success-subtle text-success{% endif %} fw-bold rounded-pill px-3 py-1">
+                        {% if analysis.missing_skills %}Missing Core Skills{% else %}All Core Skills Added{% endif %}
+                    </span>
+                </div>
+
+                <p class="small text-muted mb-3">Adding these high-demand keywords will instantly boost recruiter search matching for target roles.</p>
+
+                <div class="p-3 bg-light rounded-3 mb-3">
+                    <small class="text-muted d-block fw-semibold mb-2">Recommended Skills to Add</small>
+                    <div id="missingSkillsContainer">
+                        {% if analysis.missing_skills %}
+                            {% for s in analysis.missing_skills %}
+                                <span class="missing-skill-pill">+ {{ s }}</span>
+                            {% endfor %}
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">All recommended core skills are already in your profile.</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <button type="button" id="addSkillsBtn" class="btn btn-primary rounded-pill px-4 fw-bold" onclick="addSuggestedSkills()" {% if not analysis.missing_skills %}disabled{% endif %}>
+                    <i data-lucide="plus-circle" class="me-1 d-inline icon-sm"></i> Add Suggestions to Profile
+                </button>
+            </div>
+
+            <!-- MODULE 4: EXPERIENCE & EDUCATION REVIEWS -->
+            <div class="module-card">
+                <h5 class="fw-bold mb-3 text-main"><i data-lucide="briefcase" class="text-primary me-2 d-inline icon-lg"></i> Experience & Education Audit</h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-semibold text-main small">Experience Score</span>
+                                <span class="badge bg-success">{{ analysis.experience_review_score }}%</span>
+                            </div>
+                            <small class="text-muted d-block">Quantified achievements & action verbs detected.</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-semibold text-main small">Education Score</span>
+                                <span class="badge bg-success">{{ analysis.education_review_score }}%</span>
+                            </div>
+                            <small class="text-muted d-block">Academic milestones & coursework verified.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: RECRUITER VISIBILITY & AUDIT CHECKLIST -->
+        <div class="col-lg-5">
+
+            <!-- RECRUITER VISIBILITY CHECKLIST -->
+            <div class="module-card" id="visibility-module">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0 text-main"><i data-lucide="eye" class="text-primary me-2 d-inline icon-lg"></i> Recruiter Visibility Audit</h5>
+                    <span id="visibilityDiffBadge" class="badge bg-success-subtle text-success fw-bold rounded-pill">{{ analysis.recruiter_visibility }}% &rarr; {{ analysis.target_visibility }}%</span>
+                </div>
+
+                <p class="small text-muted mb-3">Complete these recommended actions to maximize profile views and inbound recruiter messages:</p>
+
+                <div class="mb-3">
+                    {% for sug in analysis.visibility_suggestions %}
+                        <div class="visibility-check-item">
+                            <i data-lucide="check-circle" class="text-success flex-shrink-0 icon-md mt-1"></i>
+                            <span class="small text-main fw-medium">{{ sug }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- OTHER SECTIONS REVIEW (CERTIFICATIONS, FEATURED, ACTIVITY) -->
+            <div class="module-card">
+                <h5 class="fw-bold mb-3 text-main"><i data-lucide="award" class="text-primary me-2 d-inline icon-lg"></i> Additional Profile Modules</h5>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-semibold text-main">Certifications Review</span>
+                        <span class="badge bg-primary-subtle text-primary fw-bold">{{ analysis.certifications_review_score }}%</span>
+                    </div>
+                    <div class="progress rounded-pill bg-light progress-xthin">
+                        <div class="progress-bar bg-primary rounded-pill dynamic-progress" data-width="{{ analysis.certifications_review_score }}"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-semibold text-main">Featured Section Review</span>
+                        <span class="badge bg-warning-subtle text-warning fw-bold">{{ analysis.featured_section_score }}%</span>
+                    </div>
+                    <div class="progress rounded-pill bg-light progress-xthin">
+                        <div class="progress-bar bg-warning rounded-pill dynamic-progress" data-width="{{ analysis.featured_section_score }}"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-semibold text-main">Activity & Engagement Score</span>
+                        <span class="badge bg-info-subtle text-info fw-bold">{{ analysis.activity_score }}%</span>
+                    </div>
+                    <div class="progress rounded-pill bg-light progress-xthin">
+                        <div class="progress-bar bg-info rounded-pill dynamic-progress" data-width="{{ analysis.activity_score }}"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const OPTIMIZER_URL = "{{ url_for('candidate.linkedin_optimizer') }}";
+
+    function applyProgressWidths() {
+        document.querySelectorAll('.dynamic-progress').forEach(el => {
+            const val = parseFloat(el.dataset.width);
+            if (!Number.isNaN(val)) {
+                el.style.width = `${Math.max(0, Math.min(100, val))}%`;
+            }
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        applyProgressWidths();
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    });
+
+    function showOptimizerAlert(message, type = 'success') {
+        const alertEl = document.getElementById('optimizerAlert');
+        const textEl = document.getElementById('optimizerAlertText');
+        alertEl.className = `alert alert-${type} alert-dismissible fade show rounded-4 mb-3`;
+        textEl.textContent = message;
+        alertEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function hideOptimizerAlert() {
+        document.getElementById('optimizerAlert').classList.add('d-none');
+    }
+
+    function scrollToModule(id) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    async function postOptimizerAction(params) {
+        const response = await fetch(OPTIMIZER_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: new URLSearchParams(params)
+        });
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+            throw new Error('Unexpected server response. Please refresh the page and sign in again.');
+        }
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || 'Request failed. Please try again.');
+        }
+        return data;
+    }
+
+    function updateScoresUI(scores) {
+        if (!scores) return;
+        document.getElementById('overallScoreValue').textContent = `${scores.overall_score} / 100`;
+        document.getElementById('ratingStarsValue').textContent = '★'.repeat(scores.rating_stars) + '☆'.repeat(5 - scores.rating_stars);
+        document.getElementById('statusTextBadge').textContent = scores.status_text;
+
+        document.getElementById('visibilityScoreValue').textContent = `${scores.recruiter_visibility}%`;
+        document.getElementById('targetVisibilityValue').textContent = `${scores.target_visibility}%`;
+        document.getElementById('visibilityDiffBadge').textContent = `${scores.recruiter_visibility}% → ${scores.target_visibility}%`;
+        const visBar = document.getElementById('visibilityProgressBar');
+        visBar.dataset.width = scores.recruiter_visibility;
+        visBar.style.width = `${scores.recruiter_visibility}%`;
+
+        document.getElementById('completenessScoreValue').textContent = `${scores.profile_completeness}%`;
+        const compBar = document.getElementById('completenessProgressBar');
+        compBar.dataset.width = scores.profile_completeness;
+        compBar.style.width = `${scores.profile_completeness}%`;
+
+        document.getElementById('keywordScoreValue').textContent = `${scores.keyword_optimization}%`;
+        const kwBar = document.getElementById('keywordProgressBar');
+        kwBar.dataset.width = scores.keyword_optimization;
+        kwBar.style.width = `${scores.keyword_optimization}%`;
+
+        document.getElementById('currentAboutScoreBadge').textContent = `Current: ${scores.current_about_score}%`;
+    }
+
+    async function triggerAIHeadline() {
+        try {
+            const data = await postOptimizerAction({ action: 'generate_headline' });
+            document.getElementById('suggestedHeadlineText').textContent = data.headline;
+            const box = document.getElementById('suggestedHeadlineBox');
+            box.classList.add('highlight-pulse');
+            scrollToModule('headline-module');
+            setTimeout(() => box.classList.remove('highlight-pulse'), 1800);
+            showOptimizerAlert('AI generated a tailored headline suggestion below. Click "Apply Suggestion" to save it.', 'info');
+        } catch (err) {
+            showOptimizerAlert(err.message, 'danger');
+        }
+    }
+
+    async function applyHeadlineSuggestion() {
+        const btn = document.getElementById('applyHeadlineBtn');
+        const headline = document.getElementById('suggestedHeadlineText').textContent.trim();
+        btn.disabled = true;
+        try {
+            const data = await postOptimizerAction({ action: 'apply_headline', headline });
+            document.getElementById('currentHeadlineText').textContent = data.headline || headline;
+            updateScoresUI(data.scores);
+            showOptimizerAlert(data.message || 'Suggested headline successfully applied to your profile!', 'success');
+        } catch (err) {
+            showOptimizerAlert(err.message, 'danger');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function generateNewAbout() {
+        const btn = document.getElementById('generateAboutBtn');
+        btn.disabled = true;
+        try {
+            const data = await postOptimizerAction({ action: 'rewrite_about' });
+            document.getElementById('suggestedAboutText').textContent = data.about;
+            document.getElementById('optimizedAboutBox').classList.remove('d-none');
+            document.getElementById('applyAboutBtn').classList.remove('d-none');
+            showOptimizerAlert('AI has generated an optimized About section! Review it and click "Apply to Profile".', 'info');
+        } catch (err) {
+            showOptimizerAlert(err.message, 'danger');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function applyAboutSuggestion() {
+        const btn = document.getElementById('applyAboutBtn');
+        const about = document.getElementById('suggestedAboutText').textContent.trim();
+        btn.disabled = true;
+        try {
+            const data = await postOptimizerAction({ action: 'apply_about', about });
+            document.getElementById('currentAboutText').textContent = data.about || about;
+            updateScoresUI(data.scores);
+            showOptimizerAlert(data.message || 'Optimized About section saved to your profile!', 'success');
+        } catch (err) {
+            showOptimizerAlert(err.message, 'danger');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function addSuggestedSkills() {
+        const btn = document.getElementById('addSkillsBtn');
+        btn.disabled = true;
+        try {
+            const data = await postOptimizerAction({ action: 'optimize_skills' });
+            const container = document.getElementById('missingSkillsContainer');
+            const badge = document.getElementById('skillsStatusBadge');
+            if (!data.missing_skills || data.missing_skills.length === 0) {
+                container.innerHTML = '<span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">All recommended core skills are already in your profile.</span>';
+                badge.className = 'badge bg-success-subtle text-success fw-bold rounded-pill px-3 py-1';
+                badge.textContent = 'All Core Skills Added';
+            } else {
+                btn.disabled = false;
+            }
+            updateScoresUI(data.scores);
+            showOptimizerAlert(data.message || 'Suggested skills added to your career profile!', 'success');
+        } catch (err) {
+            btn.disabled = false;
+            showOptimizerAlert(err.message, 'danger');
+        }
+    }
+
+    function triggerAIRewriteAbout() {
+        scrollToModule('about-module');
+        generateNewAbout();
+    }
+
+    async function triggerAIFeatured() {
+        try {
+            const data = await postOptimizerAction({ action: 'generate_featured' });
+            const panel = document.getElementById('aiOutputPanel');
+            document.getElementById('aiOutputTitle').textContent = 'AI Featured Content Ideas';
+            const list = document.createElement('ul');
+            list.className = 'mb-0 ps-3';
+            (data.items || []).forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                list.appendChild(li);
+            });
+            const body = document.getElementById('aiOutputBody');
+            body.innerHTML = '';
+            body.appendChild(list);
+            panel.classList.remove('d-none');
+        } catch (err) {
+            showOptimizerAlert(err.message, 'danger');
+        }
+    }
+
+    async function triggerAIMessage() {
+        try {
+            const data = await postOptimizerAction({ action: 'generate_message' });
+            const panel = document.getElementById('aiOutputPanel');
+            document.getElementById('aiOutputTitle').textContent = 'AI Connection Request Message';
+            const body = document.getElementById('aiOutputBody');
+            body.textContent = data.message_text || '';
+            panel.classList.remove('d-none');
+        } catch (err) {
+            showOptimizerAlert(err.message, 'danger');
+        }
+    }
+</script>
+{% endblock %}

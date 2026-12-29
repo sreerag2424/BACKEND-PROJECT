@@ -295,8 +295,8 @@
                         <span class="fw-semibold fs-8">Programming</span>
                         <span class="text-muted fs-8">{{ category_stats.programming or 0 }}</span>
                     </div>
-                    <div class="progress" style="height: 6px; background-color:#E5E7EB;">
-                        <div class="progress-bar bg-primary" role="progressbar" style="width: {% if questions_count > 0 %}{{ (category_stats.programming or 0) / questions_count * 100 }}{% else %}0{% endif %}%"></div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-primary" role="progressbar" data-width="{{ ((category_stats.programming or 0) / questions_count * 100) if questions_count > 0 else 0 }}"></div>
                     </div>
                 </div>
 
@@ -306,8 +306,8 @@
                         <span class="fw-semibold fs-8">Python</span>
                         <span class="text-muted fs-8">{{ category_stats.python or 0 }}</span>
                     </div>
-                    <div class="progress" style="height: 6px; background-color:#E5E7EB;">
-                        <div class="progress-bar bg-success" role="progressbar" style="width: {% if questions_count > 0 %}{{ (category_stats.python or 0) / questions_count * 100 }}{% else %}0{% endif %}%"></div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-success" role="progressbar" data-width="{{ ((category_stats.python or 0) / questions_count * 100) if questions_count > 0 else 0 }}"></div>
                     </div>
                 </div>
 
@@ -317,8 +317,8 @@
                         <span class="fw-semibold fs-8">Java</span>
                         <span class="text-muted fs-8">{{ category_stats.java or 0 }}</span>
                     </div>
-                    <div class="progress" style="height: 6px; background-color:#E5E7EB;">
-                        <div class="progress-bar bg-info" role="progressbar" style="width: {% if questions_count > 0 %}{{ (category_stats.java or 0) / questions_count * 100 }}{% else %}0{% endif %}%"></div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-info" role="progressbar" data-width="{{ ((category_stats.java or 0) / questions_count * 100) if questions_count > 0 else 0 }}"></div>
                     </div>
                 </div>
 
@@ -328,8 +328,8 @@
                         <span class="fw-semibold fs-8">HR / Behavioral</span>
                         <span class="text-muted fs-8">{{ category_stats.hr or 0 }}</span>
                     </div>
-                    <div class="progress" style="height: 6px; background-color:#E5E7EB;">
-                        <div class="progress-bar bg-warning" role="progressbar" style="width: {% if questions_count > 0 %}{{ (category_stats.hr or 0) / questions_count * 100 }}{% else %}0{% endif %}%"></div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-warning" role="progressbar" data-width="{{ ((category_stats.hr or 0) / questions_count * 100) if questions_count > 0 else 0 }}"></div>
                     </div>
                 </div>
 
@@ -339,8 +339,8 @@
                         <span class="fw-semibold fs-8">AI / ML</span>
                         <span class="text-muted fs-8">{{ category_stats.ai or 0 }}</span>
                     </div>
-                    <div class="progress" style="height: 6px; background-color:#E5E7EB;">
-                        <div class="progress-bar bg-danger" role="progressbar" style="width: {% if questions_count > 0 %}{{ (category_stats.ai or 0) / questions_count * 100 }}{% else %}0{% endif %}%"></div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-danger" role="progressbar" data-width="{{ ((category_stats.ai or 0) / questions_count * 100) if questions_count > 0 else 0 }}"></div>
                     </div>
                 </div>
             </div>
@@ -522,5 +522,12 @@
         document.body.appendChild(form);
         form.submit();
     }
+
+    document.querySelectorAll('.progress-bar[data-width]').forEach(el => {
+        const val = parseFloat(el.dataset.width);
+        if (!Number.isNaN(val)) {
+            el.style.width = `${Math.max(0, Math.min(100, val))}%`;
+        }
+    });
 </script>
 {% endblock %}

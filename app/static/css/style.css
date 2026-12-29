@@ -135,12 +135,14 @@ body.light-theme .btn-theme-toggle:hover {
 .text-gradient {
     background: var(--gradient-1);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 
 .text-gradient-alt {
     background: var(--gradient-2);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 
@@ -1255,6 +1257,175 @@ body.dark-theme .nav-logo .logo-highlight {
     }
 }
 
+/* ==========================================================================
+   COMPREHENSIVE DARK MODE VISIBILITY & CONTRAST OVERRIDES
+   ========================================================================== */
 
+body.dark-theme .text-dark,
+body.dark-theme .text-black {
+    color: var(--text-main) !important;
+}
 
+body.dark-theme .text-muted,
+body.dark-theme .text-black-50,
+body.dark-theme .text-secondary,
+body.dark-theme .text-body-secondary {
+    color: var(--text-muted) !important;
+}
 
+body.dark-theme .text-main {
+    color: var(--text-main) !important;
+}
+
+/* Background utility overrides */
+body.dark-theme .bg-light,
+body.dark-theme .bg-light-subtle,
+body.dark-theme .bg-body-tertiary {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-glass) !important;
+}
+
+body.dark-theme .bg-white {
+    background-color: var(--bg-secondary) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-glass) !important;
+}
+
+body.dark-theme .hover-bg-light:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Cards & Container Surfaces */
+body.dark-theme .card,
+body.dark-theme .modal-content,
+body.dark-theme .list-group-item,
+body.dark-theme .accordion-item,
+body.dark-theme .dropdown-menu {
+    background-color: var(--bg-secondary) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-glass) !important;
+}
+
+body.dark-theme .list-group-item-action {
+    color: var(--text-main) !important;
+}
+body.dark-theme .list-group-item-action:hover,
+body.dark-theme .list-group-item-action:focus {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: var(--text-main) !important;
+}
+
+/* Accordions */
+body.dark-theme .accordion-button {
+    background-color: transparent !important;
+    color: var(--text-main) !important;
+}
+body.dark-theme .accordion-button:not(.collapsed) {
+    background-color: rgba(59, 130, 246, 0.15) !important;
+    color: #60a5fa !important;
+    box-shadow: none !important;
+}
+body.dark-theme .accordion-button::after {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* Badges */
+body.dark-theme .badge.bg-light {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-glass) !important;
+}
+body.dark-theme .badge.bg-secondary-subtle {
+    background-color: rgba(156, 163, 175, 0.15) !important;
+    color: #d1d5db !important;
+}
+
+/* Tables */
+body.dark-theme .table,
+body.dark-theme .admin-table {
+    color: var(--text-main) !important;
+    border-color: var(--border-glass) !important;
+}
+body.dark-theme .table th,
+body.dark-theme .admin-table th {
+    color: var(--text-muted) !important;
+    border-color: var(--border-glass) !important;
+}
+body.dark-theme .table td,
+body.dark-theme .admin-table td {
+    color: var(--text-main) !important;
+    border-color: var(--border-glass) !important;
+}
+
+/* Buttons */
+body.dark-theme .btn-light {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-glass) !important;
+}
+body.dark-theme .btn-light:hover {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+    color: var(--text-main) !important;
+}
+body.dark-theme .btn-outline-secondary {
+    color: #d1d5db !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+body.dark-theme .btn-outline-secondary:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+}
+
+/* Forms, Inputs & Groups */
+body.dark-theme .form-label,
+body.dark-theme .form-check-label {
+    color: var(--text-main) !important;
+}
+body.dark-theme .form-control::placeholder,
+body.dark-theme .glass-input::placeholder,
+body.dark-theme textarea::placeholder {
+    color: #9ca3af !important;
+    opacity: 0.8;
+}
+body.dark-theme .input-group-text {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    color: var(--text-muted) !important;
+    border-color: var(--border-glass) !important;
+}
+
+/* Progress Bars */
+body.dark-theme .progress {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Skills Autocomplete & Dropdowns */
+body.dark-theme .skills-autocomplete-dropdown {
+    background-color: var(--bg-secondary) !important;
+    border: 1px solid var(--border-glass) !important;
+    color: var(--text-main) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+}
+body.dark-theme .skills-autocomplete-dropdown .list-group-item {
+    background-color: var(--bg-secondary) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-glass) !important;
+}
+body.dark-theme .skills-autocomplete-dropdown .list-group-item:hover {
+    background-color: rgba(59, 130, 246, 0.15) !important;
+    color: #60a5fa !important;
+}
+
+/* Module Card for LinkedIn & Profile */
+body.dark-theme .module-card {
+    background-color: var(--bg-secondary) !important;
+    border-color: var(--border-glass) !important;
+    color: var(--text-main) !important;
+}
+
+/* Console & Code outputs */
+body.dark-theme pre.bg-light {
+    background-color: #1e1e1e !important;
+    color: #e5e7eb !important;
+    border-color: var(--border-glass) !important;
+}

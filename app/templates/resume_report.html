@@ -141,7 +141,7 @@
                                 <span class="fw-bold">{{ analysis.resume_score_breakdown.formatting or 75 }}%</span>
                             </div>
                             <div class="progress bg-dark-subtle" style="height: 8px;">
-                                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ analysis.resume_score_breakdown.formatting or 75 }}%;"></div>
+                                <div class="progress-bar bg-primary" role="progressbar" data-width="{{ analysis.resume_score_breakdown.formatting or 75 }}"></div>
                             </div>
                         </div>
                         <div class="mb-3">
@@ -150,7 +150,7 @@
                                 <span class="fw-bold">{{ analysis.resume_score_breakdown.experience or 60 }}%</span>
                             </div>
                             <div class="progress bg-dark-subtle" style="height: 8px;">
-                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ analysis.resume_score_breakdown.experience or 60 }}%;"></div>
+                                <div class="progress-bar bg-success" role="progressbar" data-width="{{ analysis.resume_score_breakdown.experience or 60 }}"></div>
                             </div>
                         </div>
                         <div class="mb-3">
@@ -159,7 +159,7 @@
                                 <span class="fw-bold">{{ analysis.resume_score_breakdown.skills or 65 }}%</span>
                             </div>
                             <div class="progress bg-dark-subtle" style="height: 8px;">
-                                <div class="progress-bar bg-info" role="progressbar" style="width: {{ analysis.resume_score_breakdown.skills or 65 }}%;"></div>
+                                <div class="progress-bar bg-info" role="progressbar" data-width="{{ analysis.resume_score_breakdown.skills or 65 }}"></div>
                             </div>
                         </div>
                         <div class="mb-3">
@@ -168,7 +168,7 @@
                                 <span class="fw-bold">{{ analysis.resume_score_breakdown.education or 80 }}%</span>
                             </div>
                             <div class="progress bg-dark-subtle" style="height: 8px;">
-                                <div class="progress-bar bg-warning" role="progressbar" style="width: {{ analysis.resume_score_breakdown.education or 80 }}%;"></div>
+                                <div class="progress-bar bg-warning" role="progressbar" data-width="{{ analysis.resume_score_breakdown.education or 80 }}"></div>
                             </div>
                         </div>
                         <div class="mb-3">
@@ -177,7 +177,7 @@
                                 <span class="fw-bold">{{ analysis.resume_score_breakdown.keywords or 55 }}%</span>
                             </div>
                             <div class="progress bg-dark-subtle" style="height: 8px;">
-                                <div class="progress-bar bg-danger" role="progressbar" style="width: {{ analysis.resume_score_breakdown.keywords or 55 }}%;"></div>
+                                <div class="progress-bar bg-danger" role="progressbar" data-width="{{ analysis.resume_score_breakdown.keywords or 55 }}"></div>
                             </div>
                         </div>
                         <div class="mb-0">
@@ -186,7 +186,7 @@
                                 <span class="fw-bold">{{ analysis.resume_score_breakdown.projects or 70 }}%</span>
                             </div>
                             <div class="progress bg-dark-subtle" style="height: 8px;">
-                                <div class="progress-bar bg-secondary" role="progressbar" style="width: {{ analysis.resume_score_breakdown.projects or 70 }}%;"></div>
+                                <div class="progress-bar bg-secondary" role="progressbar" data-width="{{ analysis.resume_score_breakdown.projects or 70 }}"></div>
                             </div>
                         </div>
                     </div>
@@ -542,6 +542,12 @@
     }
 
     document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.progress-bar[data-width]').forEach(el => {
+            const val = parseFloat(el.dataset.width);
+            if (!Number.isNaN(val)) {
+                el.style.width = `${Math.max(0, Math.min(100, val))}%`;
+            }
+        });
         // --- Section Rewrite Logic ---
         const rewriteBtn = document.getElementById('rewriteBtn');
         const rewriteSection = document.getElementById('rewriteSection');
@@ -602,7 +608,7 @@
         }
 
         function triggerSendMessage() {
-            const message = chatInput.value.strip ? chatInput.value.strip() : chatInput.value.trim();
+            const message = chatInput.value.trim();
             if(!message) return;
             
             appendMessage('user', message);
